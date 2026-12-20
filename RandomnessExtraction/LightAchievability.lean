@@ -20,7 +20,7 @@ namespace LightAchievability
 
 variable {X S Y : Type*} [Fintype X] [Fintype S] [Fintype Y] {M : ℕ}
 
-/-- The light part in equation (49). -/
+/-- The light part in equation (67). -/
 noncomputable def lightPart (p : FinProb X) (M : ℕ) (τ : ℝ) (x : X) : ℝ :=
   if p x ≤ (2 : ℝ) ^ (-τ) / (M : ℝ) then p x else 0
 
@@ -48,7 +48,7 @@ theorem lightMass_mem_unit (p : FinProb X) (M : ℕ) (τ : ℝ) :
         Finset.sum_le_sum fun x _ ↦ lightPart_le p M τ x
       _ = 1 := p.sum_prob
 
-/-- Modulus of continuity of `f` on `[0,1]`, equation (51). -/
+/-- Modulus of continuity of `f` on `[0,1]`, equation (69). -/
 noncomputable def modulus (f : AdmissibleGenerator) (η : ℝ) : ℝ :=
   sSup {r : ℝ | ∃ a ∈ Set.Icc (0 : ℝ) 1, ∃ b ∈ Set.Icc (0 : ℝ) 1,
     |a - b| ≤ η ∧ r = |f a - f b|}
@@ -189,7 +189,7 @@ private theorem l1Deviation_sq_le (H : SeededHash X S M) (p : FinProb X)
     (f := fun z ↦ |lightBinMass H p τ s z - lightMass p M τ / (M : ℝ)|)
   simpa [l1Deviation, squareDeviation, sq_abs] using h
 
-/-- Equations (52)--(53): two-universality turns the light cap into a
+/-- Equations (75)--(76) use two-universality and the light cap to give a
 uniform `L¹` estimate. -/
 theorem expected_l1Deviation_le (H : SeededHash X S M) (p : FinProb X)
     (hM : 0 < M) (h2 : SeededHash.paperDefinition6 H) (τ : ℝ) :
@@ -426,7 +426,7 @@ theorem averageLightMass_mem_unit (P : FiniteSource X Y) (M : ℕ) (τ : ℝ) :
         P.marginal.expect_mono fun y ↦ (lightMass_mem_unit (P.conditional y) M τ).2
       _ = 1 := P.marginal.expect_const 1
 
-/-- The tilted reference in equation (54). -/
+/-- The tilted reference in equation (72). -/
 noncomputable def tiltedReference (P : FiniteSource X Y) (H : SeededHash X S M)
     (τ : ℝ) (hbar : 0 < averageLightMass P M τ) : FinProb (Y × S) where
   prob ys := P.marginal ys.1 * H.seed ys.2 *

@@ -1,11 +1,9 @@
-# Exact second-order classical randomness extraction
+# Second-Order Expansion of Privacy Amplification Under f-Divergence Criteria
 
-This repository contains the Lean 4 formalization accompanying the paper
-*Exact Second-Order Classical Randomness Extraction Under f-Divergence
-Criteria*.
-
-The formalization covers every numbered theorem, corollary, lemma,
-proposition, fact, and definition in the manuscript. It uses only mathlib.
+This Lean 4 development accompanies the paper by Mario Berta, Hao-Chung
+Cheng, and Marco Tomamichel. It covers all 19 numbered results and
+definitions, including a proof of the finite-valued Berry–Esseen inequality
+in Fact 12. Mathlib is the only package dependency.
 
 ## Build
 
@@ -16,23 +14,34 @@ The project is pinned to Lean and mathlib 4.33.1 by `lean-toolchain` and
 lake build RandomnessExtraction
 ```
 
-The aggregate import is `RandomnessExtraction.lean`. To print the kernel
-axioms used by every numbered declaration, run:
+The aggregate import is `RandomnessExtraction.lean`. Run the following
+command to print the axioms used by each numbered declaration and selected
+supporting results.
 
 ```bash
 lake env lean Audit.lean
 ```
 
-The source snapshot copied into this export passed a 3162-job build, and the
-exported Lean and configuration files were then verified byte-for-byte against
-that snapshot. The build emits only linter and deprecation warnings.
+To replay the compiled declarations of all project modules through the Lean
+kernel, run the checker with the library name.
 
-## Formalization boundary
+```bash
+lake env leanchecker RandomnessExtraction
+```
 
-The main theorem and its corollaries take a proof of `paperFact12` as an
-explicit argument. This proposition is the finite-product Berry--Esseen
-estimate used in the manuscript. It is not declared as an axiom. All other
-numbered statements are proved from definitions, `paperFact12`, and mathlib.
+## Proofs and assumptions
+
+Theorem 1 and Corollaries 2–4 require only the mathematical hypotheses in
+the paper. In [`BerryEsseen.lean`](RandomnessExtraction/BerryEsseen.lean),
+`paperFact12` proves (98) for independent finite-valued summands with the
+universal constant 42. Negating the summands gives the closed upper-tail
+estimate used in the conditional argument.
+
+Lemma 19 proves that the generator and the Gaussian profile each attain every
+level `0 < δ < f(0)` exactly once. Corollary 2 therefore applies to generators
+that can be flat at zero leakage. The remark on the optimal first-order rate
+is proved as `optimalFirstOrderRate` in
+[`FixedLeakage.lean`](RandomnessExtraction/FixedLeakage.lean).
 
 The source contains no `sorry`, `admit`, or user-defined `axiom`
 declarations. `Audit.lean` reports only Lean/mathlib's standard
@@ -82,7 +91,7 @@ flowchart LR
 
 Arrows below point from a prerequisite to a numbered statement that uses it.
 Expanded internal graphs for Theorem 1, the fixed-leakage inversions, and the
-conditional Berry--Esseen boundary are in
+proof of the Berry–Esseen bound are in
 [`DEPENDENCIES.md`](DEPENDENCIES.md).
 
 ```mermaid
@@ -127,11 +136,18 @@ flowchart TD
 ├── lakefile.toml              # Lake package definition
 ├── lake-manifest.json         # Pinned dependency manifest
 ├── lean-toolchain             # Pinned Lean toolchain
-├── CITATION.cff               # Citation metadata
+├── LICENSE                    # Project license
+├── LICENSE-ATLAS              # Upstream license for IndependentBerryEsseen.lean
 └── .gitignore
 ```
 
-## Library policy
+## Dependencies and attribution
 
-Every external import begins with `Mathlib`. The sole package dependency in
-`lakefile.toml` is mathlib; no other Lean library is used.
+Every external import begins with `Mathlib`. The proof of the independent-sum
+inequality in [`IndependentBerryEsseen.lean`](RandomnessExtraction/IndependentBerryEsseen.lean)
+is adapted from the [ATLAS proof by Meta Platforms, Inc. and affiliates](https://github.com/Deicyde/atlas-lean/blob/035e1808ca0c8983682b74153a02628d616d77ce/MathlibExt/Probability/BerryEsseen.lean#L3441-L3454).
+The adaptation retains the finite-sum proof, generalizes its index type,
+and runs on Mathlib 4.33.1. No ATLAS checkout is needed to build the project.
+
+The [MIT license](LICENSE) covers the original project code. The adapted
+ATLAS file retains its [upstream license and notice](LICENSE-ATLAS).

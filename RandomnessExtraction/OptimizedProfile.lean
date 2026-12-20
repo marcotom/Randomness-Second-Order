@@ -183,13 +183,13 @@ theorem unconditionalTail_eq_joint_event
 
 theorem unconditionalTail_berryEsseen_bound
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     {n : ℕ} (hn : 0 < n) (hV : 0 < totalVariance P)
     (x shift : ℝ) :
     |unconditionalTail P n x shift -
         gaussianCDF (x - shift /
           Real.sqrt ((n : ℝ) * totalVariance P))| ≤
-      berryEsseenConstant hBE *
+      berryEsseenConstant *
         ((n : ℝ) * finiteThirdMoment P.joint
           (fun xy ↦ information P xy.1 xy.2)) /
         (Real.sqrt ((n : ℝ) * totalVariance P)) ^ 3 := by
@@ -199,7 +199,7 @@ theorem unconditionalTail_berryEsseen_bound
     change 0 < finiteVariance P.joint g
     rw [joint_information_variance]
     exact hV
-  have hraw := iid_berryEsseen hBE P.joint
+  have hraw := iid_berryEsseen P.joint
     (centered P.joint g) (expect_centered P.joint g) n hn
     hvar
     (x - shift / Real.sqrt ((n : ℝ) * totalVariance P))
@@ -245,7 +245,7 @@ theorem unconditionalTail_berryEsseen_bound
 
 theorem unconditionalTail_tendsto
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hV : 0 < totalVariance P) (x : ℝ)
     (tau : ℕ → ℝ)
     (htau : Tendsto (fun n ↦ tau n / Real.sqrt (n : ℝ)) atTop (nhds 0)) :
@@ -275,12 +275,12 @@ theorem unconditionalTail_tendsto
         (x - tau n / Real.sqrt ((n : ℝ) * totalVariance P)))
       atTop (nhds (gaussianCDF x)) :=
     (continuous_gaussianCDF.continuousAt.tendsto.comp hparam)
-  let R : ℕ → ℝ := fun n ↦ berryEsseenConstant hBE *
+  let R : ℕ → ℝ := fun n ↦ berryEsseenConstant *
     ((n : ℝ) * finiteThirdMoment P.joint
       (fun xy ↦ information P xy.1 xy.2)) /
       (Real.sqrt ((n : ℝ) * totalVariance P)) ^ 3
   have hR : Tendsto R atTop (nhds 0) :=
-    berryEsseen_iid_rate_tendsto_zero hBE
+    berryEsseen_iid_rate_tendsto_zero
       (finiteThirdMoment P.joint (fun xy ↦ information P xy.1 xy.2))
       (totalVariance P) hV
   have hdiff : Tendsto (fun n ↦
@@ -290,7 +290,7 @@ theorem unconditionalTail_tendsto
     apply squeeze_zero'
     · exact Eventually.of_forall fun _ ↦ abs_nonneg _
     · filter_upwards [eventually_gt_atTop 0] with n hn
-      exact unconditionalTail_berryEsseen_bound hBE P hn hV x (tau n)
+      exact unconditionalTail_berryEsseen_bound P hn hV x (tau n)
     · exact hR
   have hsub : Tendsto (fun n ↦ unconditionalTail P n x (tau n) -
       gaussianCDF (x - tau n / Real.sqrt ((n : ℝ) * totalVariance P)))
@@ -309,7 +309,7 @@ theorem unconditionalTail_tendsto
 
 theorem optimizedCappedProfileValue_tendsto_of_variance₂_pos
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV₂ : 0 < variance₂ P) (x : ℝ) :
     Tendsto (fun n ↦ optimizedCappedProfileValue f P n x) atTop
@@ -325,7 +325,7 @@ theorem optimizedCappedProfileValue_tendsto_of_variance₂_pos
     linarith [variance₁_nonneg P]
   have havg : Tendsto (PerspectiveAggregation.average π q) atTop
       (nhds (gaussianCDF x)) := by
-    have htail := unconditionalTail_tendsto hBE P hV x (fun _ ↦ 0)
+    have htail := unconditionalTail_tendsto P hV x (fun _ ↦ 0)
       (by simpa using tendsto_const_nhds)
     change Tendsto (fun n ↦ (P.marginal.iid n).expect
       (fun y ↦ supportTail P y x)) atTop (nhds (gaussianCDF x))
@@ -333,17 +333,17 @@ theorem optimizedCappedProfileValue_tendsto_of_variance₂_pos
       conditionalTail] using htail
   have htight : PerspectiveAggregation.TightTypicalSets π T := by
     intro δ hδ
-    obtain ⟨K, hK, h⟩ := typical_complement_small hBE P hpY hV₂ δ hδ
+    obtain ⟨K, hK, h⟩ := typical_complement_small P hpY hV₂ δ hδ
     refine ⟨K, hK, ?_⟩
     filter_upwards [h] with n hn
     simpa only [π, T, Set.compl_setOf] using hn
   have htail : PerspectiveAggregation.TypicalTailBounds q T := by
     intro K hK
-    obtain ⟨η, hη0, hη1, h⟩ := typicalTail_boundedAway hBE P hV₂ x hK.le
+    obtain ⟨η, hη0, hη1, h⟩ := typicalTail_boundedAway P hV₂ x hK.le
     exact ⟨η, hη0, hη1, by simpa [q, T] using h⟩
   have hlocal : PerspectiveAggregation.TypicalLocalLimit f q G T := by
     intro K hK aMin aMax haMin haMax ε hε
-    have h := uniformTypicalScaledApproximation hBE f P hpY hV₂ x hK
+    have h := uniformTypicalScaledApproximation f P hpY hV₂ x hK
       aMin aMax haMin haMax ε hε
     filter_upwards [h] with n hn
     intro y hy a ha
@@ -396,7 +396,7 @@ theorem unconditionalTail_eq_endpointScale_event
 
 theorem endpointScale_event_tendsto
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV₂ : variance₂ P = 0)
     (hV : 0 < totalVariance P) (x δ : ℝ) (hδ : 0 < δ) :
     Tendsto (fun n ↦ (P.marginal.iid n).event
@@ -411,7 +411,7 @@ theorem endpointScale_event_tendsto
     have hc : Tendsto (fun _ : ℕ ↦ Real.logb 2 δ) atTop
         (nhds (Real.logb 2 δ)) := tendsto_const_nhds
     simpa [div_eq_mul_inv] using hc.mul hinv
-  have htail := unconditionalTail_tendsto hBE P hV x
+  have htail := unconditionalTail_tendsto P hV x
     (fun _ ↦ Real.logb 2 δ) hsmall
   apply htail.congr'
   exact Eventually.of_forall fun n ↦ by
@@ -438,14 +438,14 @@ theorem event_sdiff_eq_sub
 
 theorem endpointScale_strip_tendsto_zero
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV₂ : variance₂ P = 0)
     (hV : 0 < totalVariance P) (x δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1) :
     Tendsto (fun n ↦ (P.marginal.iid n).event
       ({y | δ ≤ endpointScale P y x} \ {y | 1 ≤ endpointScale P y x}))
       atTop (nhds 0) := by
-  have hC := endpointScale_event_tendsto hBE P hpY hV₂ hV x δ hδ
-  have hH := endpointScale_event_tendsto hBE P hpY hV₂ hV x 1 zero_lt_one
+  have hC := endpointScale_event_tendsto P hpY hV₂ hV x δ hδ
+  have hH := endpointScale_event_tendsto P hpY hV₂ hV x 1 zero_lt_one
   have hsub := hC.sub hH
   convert hsub using 1
   · funext n
@@ -714,7 +714,7 @@ theorem endpoint_optimized_upper_bound
 
 theorem optimizedCappedProfileValue_tendsto_of_variance₂_zero
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV₂ : variance₂ P = 0) (hV : 0 < totalVariance P) (x : ℝ) :
     Tendsto (fun n ↦ optimizedCappedProfileValue f P n x) atTop
@@ -769,8 +769,8 @@ theorem optimizedCappedProfileValue_tendsto_of_variance₂_zero
   let stripRadius := e / (8 * (B + 1))
   have hstripRadius : 0 < stripRadius :=
     div_pos he (mul_pos (by norm_num) (by linarith))
-  have hC := endpointScale_event_tendsto hBE P hpY hV₂ hV x δ hδ
-  have hstrip := endpointScale_strip_tendsto_zero hBE P hpY hV₂ hV
+  have hC := endpointScale_event_tendsto P hpY hV₂ hV x δ hδ
+  have hstrip := endpointScale_strip_tendsto_zero P hpY hV₂ hV
     x δ hδ hδ1
   have hCEv := hC.eventually (Metric.ball_mem_nhds q₀ hradius)
   have hstripEv := hstrip.eventually
@@ -830,7 +830,7 @@ capped program converges to `f (Φ(x))`; every admissibly shifted
 unconditional surprisal tail converges to `Φ(x)`. -/
 theorem paperProposition18
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV : 0 < totalVariance P) (x : ℝ) :
     Tendsto (fun n ↦ optimizedCappedProfileValue f P n x) atTop
@@ -841,12 +841,12 @@ theorem paperProposition18
   constructor
   · by_cases hV₂zero : variance₂ P = 0
     · exact optimizedCappedProfileValue_tendsto_of_variance₂_zero
-        hBE f P hpY hV₂zero hV x
+        f P hpY hV₂zero hV x
     · have hV₂ : 0 < variance₂ P :=
         lt_of_le_of_ne (variance₂_nonneg P) (Ne.symm hV₂zero)
       exact optimizedCappedProfileValue_tendsto_of_variance₂_pos
-        hBE f P hpY hV₂ x
+        f P hpY hV₂ x
   · intro tau htau
-    exact unconditionalTail_tendsto hBE P hV x tau htau.2
+    exact unconditionalTail_tendsto P hV x tau htau.2
 
 end RandomnessExtraction

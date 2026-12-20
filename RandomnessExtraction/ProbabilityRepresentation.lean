@@ -25,17 +25,17 @@ noncomputable def upperTail {α : Type*} [Fintype α]
     (p : FinProb α) (b : ℝ) : ℝ :=
   ∑ x ∈ Finset.univ.filter (fun x ↦ b < surprisal p x), p x
 
-/-- The truncated exponential moment in equation (57). -/
+/-- The truncated exponential moment in equation (85). -/
 noncomputable def lowerMoment {α : Type*} [Fintype α]
     (p : FinProb α) (b : ℝ) : ℝ :=
   ∑ x ∈ Finset.univ.filter (fun x ↦ surprisal p x ≤ b),
     p x * (2 : ℝ) ^ (surprisal p x - b)
 
-/-- The function `R_p` in equation (57). -/
+/-- The function `R_p` in equation (85). -/
 noncomputable def tailFunctional {α : Type*} [Fintype α]
     (p : FinProb α) (b : ℝ) : ℝ := upperTail p b + lowerMoment p b
 
-/-- The expectation term in equations (59) and (60). -/
+/-- The expectation term in equations (88) and (90). -/
 noncomputable def cappedExpectation {α : Type*} [Fintype α]
     (f : AdmissibleGenerator) (a h b : ℝ) (p : FinProb α) : ℝ :=
   ∑ x ∈ Finset.univ.filter (fun x ↦ surprisal p x ≤ b),
@@ -242,8 +242,8 @@ private theorem waterCost_eq_representation {α : Type*} [Fintype α]
 /-- **Lemma 10 (probability representation).**
 
 The finite sums are exactly the probability and expectation notation in
-equations (57)--(60).  The support hypothesis is `hp`; `hnorm` says that `t`
-is the water-filling scalar supplied by Lemma 9. -/
+equations (85)--(90).  The hypothesis `hp` restricts the vector to its support,
+and `hnorm` says that `t` is the water-filling scalar supplied by Lemma 9. -/
 theorem paperLemma10 {α : Type*} [Fintype α]
     (h t : ℝ) (ht : 1 ≤ t) (p : FinProb α) (hp : ∀ x, 0 < p x)
     (_hcard : 1 < (2 : ℝ) ^ (-h) * Fintype.card α)

@@ -23,6 +23,15 @@ open RandomnessExtraction
 #print axioms paperProposition18
 #print axioms paperLemma19
 
+-- Also check the independent-sum proof, the conversion to upper tails,
+-- and the inverse formulas and first-order rate used in the revision.
+#print axioms BerryEsseen.berry_esseen_finsetSum_gaussian
+#print axioms finiteProduct_berryEsseen_upperTail
+#print axioms generatorInverse_spec
+#print axioms gaussianProfileInverse_spec
+#print axioms gaussianProfileInverse_zero
+#print axioms optimalFirstOrderRate
+
 -- Kernel audit of the native-specialization bridges and the repaired
 -- operational endpoints.  Any hidden project axiom in these transports
 -- would also appear here (and in the corollary audit above).

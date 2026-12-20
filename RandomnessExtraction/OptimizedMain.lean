@@ -14,7 +14,7 @@ set_option maxHeartbeats 800000
 two-universal seeded families, together with the operational infimum. -/
 theorem optimizedFamilyOperationalLimits
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L : ℝ)
     (N : ℕ → ℕ) (H : ∀ n, SeededHash (Fin n → X) (Fin (N n)) (M n))
@@ -34,8 +34,8 @@ theorem optimizedFamilyOperationalLimits
     simpa [err] using extractionError_tendsto_zero f
   have hupper : Tendsto upper atTop (nhds target) := by
     simpa [upper, target] using
-      (fUnconditionalTail_rate_tendsto hBE f P hpY M L hV hRate).add herr
-  have htail := unconditionalTail_rate_tendsto hBE f P hpY M L hV hRate
+      (fUnconditionalTail_rate_tendsto f P hpY M L hV hRate).add herr
+  have htail := unconditionalTail_rate_tendsto f P hpY M L hV hRate
   have htailPos : ∀ᶠ n in atTop,
       0 < unconditionalTail P n (rateParameter P M n) (canonicalShift n) :=
     htail.eventually (Ioi_mem_nhds (gaussianCDF_pos _))
@@ -63,7 +63,7 @@ theorem optimizedFamilyOperationalLimits
       _ = upper n := by
         rw [havg]
         simp [upper, err, add_assoc]
-  have hgamma := optimizedGamma_rate_tendsto hBE f P hpY M hM L hV hRate
+  have hgamma := optimizedGamma_rate_tendsto f P hpY M hM L hV hRate
   have hhash : Tendsto
       (fun n ↦ optimizedLeakage f (blockSource P n) (H n)) atTop
       (nhds target) := by
@@ -87,7 +87,7 @@ theorem optimizedFamilyOperationalLimits
 two-universal family. -/
 theorem optimizedOperationalLimits
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L : ℝ)
     (hV : 0 < totalVariance P) (hRate : SecondOrderRate P M L) :
@@ -96,7 +96,7 @@ theorem optimizedOperationalLimits
       (nhds (f (gaussianCDF (-L / Real.sqrt (totalVariance P))))) ∧
     Tendsto (fun n ↦ optimalOptimizedLeakage f (blockSource P n) (M n)) atTop
       (nhds (f (gaussianCDF (-L / Real.sqrt (totalVariance P))))) := by
-  exact optimizedFamilyOperationalLimits hBE f P hpY M hM L
+  exact optimizedFamilyOperationalLimits f P hpY M hM L
     (sourceUniversalSeedCount P M hM)
     (fun n ↦ sourceBlockUniversalHash P M hM n)
     (fun n ↦ sourceBlockUniversalHash_twoUniversal P M hM n) hV hRate

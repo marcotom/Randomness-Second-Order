@@ -85,14 +85,14 @@ noncomputable def windowProbability {α : Type*} [Fintype α]
   eventProbability p
     (fun x ↦ |ProbabilityRepresentation.surprisal p x - h - u| ≤ B)
 
-/-- Equation (62), written without a supremum over the real interval. -/
+/-- Equation (92), written without a supremum over the real interval. -/
 def UniformAntiConcentration
     (α : ℕ → Type*) [∀ n, Fintype (α n)]
     (p : ∀ n, FinProb (α n)) (h : ℕ → ℝ) : Prop :=
   ∀ K B : ℝ, 0 < K → 0 < B → ∀ ε : ℝ, 0 < ε →
     ∀ᶠ n in atTop, ∀ u : ℝ, |u| ≤ K → windowProbability (p n) (h n) u B < ε
 
-/-- Local uniform convergence in equation (63), expressed by its epsilon
+/-- Local uniform convergence in equation (93), expressed by its epsilon
 criterion. -/
 def LocallyUniformScaledLimit
     (α : ℕ → Type*) [∀ n, Fintype (α n)]
@@ -270,8 +270,7 @@ noncomputable def waterThreshold
     (h : ℕ → ℝ) (n : ℕ) : ℝ :=
   h n + Real.logb 2 (waterMultiplier α p hp h n)
 
-/-- Equations (66) and the preceding water-level argument: the selected
-water threshold stays in a fixed strip above `hₙ`. -/
+/-- Equation (96) bounds the water threshold within a fixed strip above `hₙ`. -/
 theorem waterThreshold_eventually_bounded
     (α : ℕ → Type*) [∀ n, Fintype (α n)]
     (p : ∀ n, FinProb (α n)) (hp : ∀ n x, 0 < p n x)
@@ -435,8 +434,8 @@ theorem bounded_lowerMoment_tendsto_zero
     have hrle : r ≤ a / 4 := min_le_left _ _
     linarith
 
-/-- Consequences of the water-level identity needed in the two terms of
-equation (60). -/
+/-- Consequences of the water-level identity (86) for the two terms in
+equations (89)--(90). -/
 theorem waterMultiplier_asymptotics
     (α : ℕ → Type*) [∀ n, Fintype (α n)]
     (p : ∀ n, FinProb (α n)) (hp : ∀ n x, 0 < p n x)
@@ -525,7 +524,7 @@ theorem abs_generator_le_endpoints (f : AdmissibleGenerator)
   · have habsU : 0 ≤ |f U| := abs_nonneg _
     exact hupper.trans (by linarith [le_abs_self (f L)])
 
-/-- Uniform convergence of the uncapped term in equation (60). -/
+/-- Uniform convergence of the uncapped term in equation (89). -/
 theorem uncappedTerm_locallyUniform
     (α : ℕ → Type*) [∀ n, Fintype (α n)]
     (f : AdmissibleGenerator) (p : ∀ n, FinProb (α n))
@@ -652,7 +651,7 @@ theorem uncappedTerm_locallyUniform
     _ ≤ |(t * A - 1) * f (a / t)| + |f (a / t) - f (a * q)| := abs_add_le _ _
     _ < ε := by linarith
 
-/-- The far/near estimate for the capped term in equation (60). -/
+/-- The far/near estimate for the capped term in equation (90). -/
 theorem abs_cappedExpectation_le
     {α : Type*} [Fintype α]
     (f : AdmissibleGenerator) (p : FinProb α)
@@ -798,7 +797,7 @@ theorem abs_cappedExpectation_le
       simp [windowProbability, eventProbability, W, J, Finset.sum_filter]
     _ = _ := by rfl
 
-/-- Uniform disappearance of the capped expectation in equation (60). -/
+/-- Uniform disappearance of the capped expectation in equation (90). -/
 theorem cappedTerm_locallyUniform_zero
     (α : ℕ → Type*) [∀ n, Fintype (α n)]
     (f : AdmissibleGenerator) (p : ∀ n, FinProb (α n))
@@ -880,7 +879,7 @@ theorem cappedTerm_locallyUniform_zero
   rw [hfar] at hbound
   linarith
 
-/-- The pointwise bounds in equation (65). -/
+/-- The pointwise bounds in equation (95). -/
 theorem scaled_bounds {α : Type*} [Fintype α]
     (f : AdmissibleGenerator) (a c : ℝ) (ha : 0 ≤ a) (hc : 0 ≤ c)
     (p : FinProb α) :
@@ -896,9 +895,9 @@ theorem scaled_bounds {α : Type*} [Fintype α]
 /-- **Lemma 11 (locally uniform scaled tail limit).**
 
 The tail, anti-concentration, and eventual support assumptions are equations
-(61), (62), and the support condition in the paper.  The first conclusion is
-equation (63), the second is (64), and the final universally quantified pair
-of inequalities is (65). -/
+(91), (92), and the support condition in the paper.  The first conclusion is
+equation (93), the second is (94), and the final universally quantified pair
+of inequalities is (95). -/
 theorem paperLemma11
     (α : ℕ → Type*) [∀ n, Fintype (α n)]
     (f : AdmissibleGenerator) (p : ∀ n, FinProb (α n))

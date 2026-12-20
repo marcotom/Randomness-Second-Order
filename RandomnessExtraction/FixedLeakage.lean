@@ -163,7 +163,7 @@ theorem roundedOutputSize_rate
 noncomputable def extendedNatSup (A : Set ℕ) : WithTop ℕ :=
   ⨆ ell ∈ A, (ell : WithTop ℕ)
 
-/-- Equations (13)--(14): power-of-two output length at leakage budget `δ`,
+/-- Equation (24): power-of-two output length at leakage budget `δ`,
 with the supremum taken in `ℕ ∪ {+∞}` exactly as in the paper. -/
 noncomputable def fixedLeakageLength
     {X Y : Type} [Fintype X] [Fintype Y]
@@ -233,44 +233,60 @@ private theorem optimalOptimizedLeakage_one_le_zero
       optimizedLeakage_le_reference f P H (by omega) _
     _ = 0 := oneOutputHash_referenceLeakage f P
 
-/-- The ordinary inverse of the strictly decreasing Gaussian profile, defined
-by its unique level-set point. -/
+/-- Inverse of the Gaussian profile at an interior leakage level.
+Lemma 19 gives uniqueness even when the profile has a flat zero region. -/
 noncomputable def gaussianProfileInverse
     (f : AdmissibleGenerator) (r δ : ℝ) : ℝ :=
   if h : ∃ x : ℝ, gaussianProfile f r x = δ then Classical.choose h else 0
 
-theorem exists_unique_gaussianProfile_level
-    (f : AdmissibleGenerator) {r δ : ℝ}
-    (hr : r ∈ Set.Icc (0 : ℝ) 1)
-    (hstrict : StrictAntiOn f (Set.Ioo 0 1))
-    (hδ0 : 0 < δ) (hδf : δ < f 0) :
-    ∃! x : ℝ, gaussianProfile f r x = δ := by
-  let F := gaussianProfile f r
-  have hreg := paperLemma19 f hr
-  have haEv : ∀ᶠ x : ℝ in atBot, δ < F x :=
-    hreg.2.2.1.eventually (Ioi_mem_nhds hδf)
-  obtain ⟨a, ha⟩ := haEv.exists
-  have hbEv : ∀ᶠ x : ℝ in atTop, F x < δ :=
-    hreg.2.2.2.1.eventually (Iio_mem_nhds hδ0)
-  obtain ⟨b, hb, hab⟩ := (hbEv.and (eventually_ge_atTop a)).exists
-  have hmem : δ ∈ Set.Icc (F b) (F a) := ⟨hb.le, ha.le⟩
-  obtain ⟨x, _, hx⟩ :=
-    (intermediate_value_Icc' hab hreg.1.continuousOn hmem)
-  refine ⟨x, hx, ?_⟩
-  intro z hz
-  exact (hreg.2.2.2.2.1 hstrict).injective (hz.trans hx.symm)
-
 theorem gaussianProfileInverse_spec
     (f : AdmissibleGenerator) {r δ : ℝ}
     (hr : r ∈ Set.Icc (0 : ℝ) 1)
-    (hstrict : StrictAntiOn f (Set.Ioo 0 1))
     (hδ0 : 0 < δ) (hδf : δ < f 0) :
     gaussianProfile f r (gaussianProfileInverse f r δ) = δ := by
   unfold gaussianProfileInverse
   have hex : ∃ x : ℝ, gaussianProfile f r x = δ :=
-    (exists_unique_gaussianProfile_level f hr hstrict hδ0 hδf).exists
+    (exists_unique_gaussianProfile_level f hr hδ0 hδf).exists
   rw [dif_pos hex]
   exact Classical.choose_spec hex
+
+/-- Standard Gaussian quantile, introduced globally through the unique
+level-set point of the strictly increasing Gaussian CDF. -/
+noncomputable def gaussianQuantile (u : ℝ) : ℝ :=
+  gaussianProfileInverse totalVariationGenerator 0 (1 - u)
+
+theorem gaussianQuantile_spec {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
+    gaussianCDF (gaussianQuantile u) = u := by
+  have hlevel := gaussianProfileInverse_spec totalVariationGenerator
+    (r := 0) (δ := 1 - u) (by constructor <;> norm_num)
+    (sub_pos.mpr hu1) (by
+      rw [show totalVariationGenerator 0 = 1 by norm_num [totalVariationGenerator]]
+      linarith)
+  rw [gaussianProfile_zero, totalVariationGenerator_of_mem_unit
+    (gaussianCDF_mem_unit _)] at hlevel
+  unfold gaussianQuantile
+  linarith
+
+/-- The unique solution of `f u = δ` in `(0,1)` for an interior budget. -/
+noncomputable def generatorInverse (f : AdmissibleGenerator) (δ : ℝ) : ℝ :=
+  if h : ∃ u ∈ Set.Ioo (0 : ℝ) 1, f u = δ then Classical.choose h else 0
+
+theorem generatorInverse_spec (f : AdmissibleGenerator) {δ : ℝ}
+    (hδ0 : 0 < δ) (hδf : δ < f 0) :
+    generatorInverse f δ ∈ Set.Ioo (0 : ℝ) 1 ∧ f (generatorInverse f δ) = δ := by
+  have hex := (exists_unique_generator_level_open f hδ0 hδf).exists
+  rw [generatorInverse, dif_pos hex]
+  exact Classical.choose_spec hex
+
+/-- Equation (185), identifying the optimized inverse in (26). -/
+theorem gaussianProfileInverse_zero (f : AdmissibleGenerator) {δ : ℝ}
+    (hδ0 : 0 < δ) (hδf : δ < f 0) :
+    gaussianProfileInverse f 0 δ = gaussianQuantile (generatorInverse f δ) := by
+  have hr : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have hu := generatorInverse_spec f hδ0 hδf
+  apply (exists_unique_gaussianProfile_level f hr hδ0 hδf).unique
+    (gaussianProfileInverse_spec f hr hδ0 hδf)
+  rw [gaussianProfile_zero, gaussianQuantile_spec hu.1.1 hu.1.2, hu.2]
 
 private theorem leakageLength_inversion
     {X Y : Type} [Fintype X] [Fintype Y]
@@ -279,7 +295,7 @@ private theorem leakageLength_inversion
     (g : ℕ → ℕ → ℝ)
     (hmono : ∀ n, Monotone (g n))
     (hzero : ∀ n, g n 0 ≤ δ)
-    (F : ℝ → ℝ) (hFstrict : StrictAnti F) (hFx : F x = δ)
+    (F : ℝ → ℝ) (hF : Antitone F) (hunique : ∃! y, F y = δ) (hFx : F x = δ)
     (hlimit : ∀ L : ℝ, Tendsto
       (fun n => g n (roundedBitLength P L n)) atTop
       (nhds (F (-L / Real.sqrt V)))) :
@@ -301,14 +317,18 @@ private theorem leakageLength_inversion
     have hid : -Llo / sV = x + η := by
       dsimp [Llo]
       field_simp [hsV.ne']
-    rw [hid, ← hFx]
-    exact hFstrict (lt_add_of_pos_right x hη)
+    rw [hid]
+    have hx := lt_add_of_pos_right x hη
+    exact lt_of_le_of_ne ((hF hx.le).trans_eq hFx) fun heq =>
+      hx.ne (hunique.unique hFx heq)
   have hFhi : δ < F (-Lhi / sV) := by
     have hid : -Lhi / sV = x - η := by
       dsimp [Lhi]
       field_simp [hsV.ne']
-    rw [hid, ← hFx]
-    exact hFstrict (sub_lt_self x hη)
+    rw [hid]
+    have hx := sub_lt_self x hη
+    exact lt_of_le_of_ne (hFx.symm.trans_le (hF hx.le)) fun heq =>
+      hx.ne (hunique.unique heq.symm hFx)
   have hloGood : ∀ᶠ n in atTop, g n (klo n) ≤ δ :=
     (hlimit Llo).eventually (Iio_mem_nhds hFlo) |>.mono fun _ h => h.le
   have hhiBad : ∀ᶠ n in atTop, δ < g n (khi n) :=
@@ -374,8 +394,7 @@ private theorem leakageLength_inversion
 marginals).** -/
 theorem paperCorollary2
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
-    (hstrict : StrictAntiOn f (Set.Ioo 0 1))
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (δ : ℝ) (hδ0 : 0 < δ) (hδf : δ < f 0)
     (hV : 0 < totalVariance P) :
@@ -389,20 +408,19 @@ theorem paperCorollary2
       ((((optimizedLeakageLength f δ (blockSource P n)).untopD 0 : ℕ) : ℝ) -
         n * entropy P) /
         Real.sqrt n) atTop
-      (nhds (-Real.sqrt (totalVariance P) * gaussianProfileInverse f 0 δ)) := by
+      (nhds (-Real.sqrt (totalVariance P) * gaussianQuantile (generatorInverse f δ))) := by
   have hH := entropy_pos_of_totalVariance_pos P hpY hV
   have hr := varianceRatio_mem_unit P hV
   let r := variance₁ P / totalVariance P
   let xd := gaussianProfileInverse f r δ
   let xu := gaussianProfileInverse f 0 δ
   have hxd : gaussianProfile f r xd = δ :=
-    gaussianProfileInverse_spec f hr hstrict hδ0 hδf
+    gaussianProfileInverse_spec f hr hδ0 hδf
+  have hr0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   have hxu : gaussianProfile f 0 xu = δ :=
-    gaussianProfileInverse_spec f (by constructor <;> norm_num) hstrict hδ0 hδf
-  have hFd : StrictAnti (gaussianProfile f r) :=
-    strictAnti_gaussianProfile f hr.1 hr.2 hstrict
-  have hFu : StrictAnti (gaussianProfile f 0) :=
-    strictAnti_gaussianProfile f (by norm_num) (by norm_num) hstrict
+    gaussianProfileInverse_spec f hr0 hδ0 hδf
+  have hfixed := paperLemma19 f hr
+  have hopt := paperLemma19 f hr0
   constructor
   · simpa [fixedLeakageLength, xd, r] using
       (leakageLength_inversion P hH (totalVariance P) δ xd hV
@@ -411,20 +429,48 @@ theorem paperCorollary2
           optimalFixedLeakage_pow_two_monotone f (blockSource P n) ell)
         (fun n => by simpa using
           (optimalFixedLeakage_one_le_zero f (blockSource P n)).trans hδ0.le)
-        (gaussianProfile f r) hFd hxd (fun L => by
-          have hmain := paperTheorem1 hBE f P hpY (roundedOutputSize P L)
+        (gaussianProfile f r) hfixed.2.1 (hfixed.2.2.2.2.1 δ ⟨hδ0, hδf⟩).2 hxd (fun L => by
+          have hmain := paperTheorem1 f P hpY (roundedOutputSize P L)
             (fun n => pow_pos (by omega) _) L hV (roundedOutputSize_rate P hH L)
           simpa [roundedOutputSize, r] using hmain.1))
-  · simpa [optimizedLeakageLength, xu] using
+  · simpa [optimizedLeakageLength, xu, gaussianProfileInverse_zero f hδ0 hδf] using
       (leakageLength_inversion P hH (totalVariance P) δ xu hV
         (fun n ell => optimalOptimizedLeakage f (blockSource P n) (2 ^ ell))
         (fun n => monotone_nat_of_le_succ fun ell =>
           optimalOptimizedLeakage_pow_two_monotone f (blockSource P n) ell)
         (fun n => by simpa using
           (optimalOptimizedLeakage_one_le_zero f (blockSource P n)).trans hδ0.le)
-        (gaussianProfile f 0) hFu hxu (fun L => by
-          have hmain := paperTheorem1 hBE f P hpY (roundedOutputSize P L)
+        (gaussianProfile f 0) hopt.2.1 (hopt.2.2.2.2.1 δ ⟨hδ0, hδf⟩).2 hxu (fun L => by
+          have hmain := paperTheorem1 f P hpY (roundedOutputSize P L)
             (fun n => pow_pos (by omega) _) L hV (roundedOutputSize_rate P hH L)
           simpa [roundedOutputSize, gaussianProfile_zero] using hmain.2.1))
+
+private theorem firstOrder_of_secondOrder {a : ℕ → ℝ} {H L : ℝ}
+    (h : Tendsto (fun n : ℕ ↦ (a n - n * H) / Real.sqrt n) atTop (𝓝 L)) :
+    Tendsto (fun n : ℕ ↦ a n / n) atTop (𝓝 H) := by
+  have hinv : Tendsto (fun n : ℕ ↦ (Real.sqrt (n : ℝ))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+  have hlim := (h.mul hinv).add (tendsto_const_nhds (x := H))
+  rw [mul_zero, zero_add] at hlim
+  apply hlim.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  rw [← div_eq_mul_inv, div_div, Real.mul_self_sqrt hn'.le]
+  field_simp
+  ring
+
+/-- The optimal first-order rate in the remark following (23). For either
+marginal treatment and every interior budget, the rate in bits converges to H. -/
+theorem optimalFirstOrderRate
+    {X Y : Type} [Fintype X] [Fintype Y]
+    (f : AdmissibleGenerator)
+    (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
+    (δ : ℝ) (hδ0 : 0 < δ) (hδf : δ < f 0) (hV : 0 < totalVariance P) :
+    Tendsto (fun n : ℕ ↦ (((fixedLeakageLength f δ (blockSource P n)).untopD 0 : ℕ) : ℝ) / n)
+      atTop (𝓝 (entropy P)) ∧
+    Tendsto (fun n : ℕ ↦ (((optimizedLeakageLength f δ (blockSource P n)).untopD 0 : ℕ) : ℝ) / n)
+      atTop (𝓝 (entropy P)) := by
+  have h := paperCorollary2 f P hpY δ hδ0 hδf hV
+  exact ⟨firstOrder_of_secondOrder h.1, firstOrder_of_secondOrder h.2⟩
 
 end RandomnessExtraction

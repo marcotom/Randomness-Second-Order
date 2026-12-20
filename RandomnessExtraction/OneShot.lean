@@ -160,7 +160,7 @@ theorem vectorFromBins_apply (H : SeededHash X S M) (p : FinProb X)
       else p x / ((M : ℝ) * outputMass H p s (H.hash s x)) := rfl
 
 /-- Exact bin identity, including the dummy mass corresponding to empty
-output bins.  This is equation (44), in its scaled form. -/
+output bins.  This is the scaled form of equations (58)--(59). -/
 theorem scaled_bin_identity (f : AdmissibleGenerator) (a : ℝ)
     (H : SeededHash X S M) (p : FinProb X) (hM : 0 < M) (s : S) :
     scaledCappedCost f a p (vectorFromBins H p hM s) =

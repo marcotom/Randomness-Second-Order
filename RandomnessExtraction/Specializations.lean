@@ -612,7 +612,7 @@ theorem optimizedRenyi_family_converse
 (Rényi specialization)**. -/
 theorem paperCorollary3_leakage
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y)
     (α : ℝ) (hα0 : 0 < α) (hα1 : α < 1)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L : ℝ)
@@ -658,7 +658,7 @@ theorem paperCorollary3_leakage
   let f := powerGenerator α hα0 hα1
   let x := -L / Real.sqrt (ConditionalLimit.totalVariance P)
   let r := ConditionalLimit.variance₁ P / ConditionalLimit.totalVariance P
-  have hmain := paperTheorem1 hBE f P hpY M hM L hV hRate
+  have hmain := paperTheorem1 f P hpY M hM L hV hRate
   have hr := varianceRatio_mem_unit P hV
   have hoverlap := gaussianRenyiOverlap_pos α hα0 hα1 hr x
   have hTfixed : ContinuousAt (renyiTransform α)
@@ -692,9 +692,9 @@ theorem paperCorollary3_leakage
   have hfixedOptimal := hTfixed.tendsto.comp hmain.1
   have hoptimizedOptimal := hToptimized.tendsto.comp hmain.2.1
   have hfixedGamma := hTfixed.tendsto.comp
-    (fixedGamma_rate_tendsto hBE f P hpY M hM L hV hRate)
+    (fixedGamma_rate_tendsto f P hpY M hM L hV hRate)
   have hoptimizedGamma := hToptimized.tendsto.comp
-    (optimizedGamma_rate_tendsto hBE f P hpY M hM L hV hRate)
+    (optimizedGamma_rate_tendsto f P hpY M hM L hV hRate)
   rw [hfixedLimit] at hfixedGamma
   rw [hoptimizedLimit] at hoptimizedGamma
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -926,7 +926,7 @@ private theorem cdf_centeredGaussian_eq_standardized
   simp only [Set.mem_preimage, Set.mem_Iic]
   simpa [s, mul_comm] using (le_div_iff₀ hs).symm
 
-/-- Gaussian convolution identity (10): `E[Q_r(G;x)] = Φ(x)`. -/
+/-- Gaussian convolution identity preceding (23): `E[Q_r(G;x)] = Φ(x)`. -/
 theorem gaussianTransition_expectation {r : ℝ}
     (hr0 : 0 ≤ r) (hr1 : r < 1) (x : ℝ) :
     ∫ G, gaussianTransition r x G
@@ -1049,7 +1049,7 @@ theorem gaussianProfile_totalVariation {r : ℝ}
 (total variation)**. -/
 theorem paperCorollary4_leakage
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L : ℝ)
     (hV : 0 < ConditionalLimit.totalVariance P)
@@ -1081,7 +1081,7 @@ theorem paperCorollary4_leakage
         gaussianCDF (L / Real.sqrt (ConditionalLimit.totalVariance P)) - ε ≤
           optimizedTotalVariationLeakage
             (blockSource P n) (H n) (hM n))) := by
-  have hmain := paperTheorem1 hBE totalVariationGenerator P hpY M hM L hV hRate
+  have hmain := paperTheorem1 totalVariationGenerator P hpY M hM L hV hRate
   have hr := varianceRatio_mem_unit P hV
   have hsymm : 1 - gaussianCDF (-L / Real.sqrt (ConditionalLimit.totalVariance P)) =
       gaussianCDF (L / Real.sqrt (ConditionalLimit.totalVariance P)) := by

@@ -8,7 +8,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Capped reference vectors
 
-These are the finite convex programs in equations (34)--(38) of the paper.
+These are the finite convex programs in equations (48)--(50) and (52) of the paper.
 -/
 
 open scoped BigOperators Classical
@@ -37,23 +37,23 @@ def zero (hc : 0 ≤ c) : CappedVector α c where
 
 end CappedVector
 
-/-- The scaled capped objective in equation (37). -/
+/-- The scaled capped objective in equation (52). -/
 noncomputable def scaledCappedCost {α : Type*} [Fintype α]
     (f : AdmissibleGenerator) (a : ℝ) (p : FinProb α) {c : ℝ}
     (q : CappedVector α c) : ℝ :=
   (∑ x, perspective f (a * p x) (q x)) + (1 - ∑ x, q x) * f 0
 
-/-- The unscaled capped objective in equation (35). -/
+/-- The unscaled capped objective in equation (49). -/
 noncomputable def cappedCost {α : Type*} [Fintype α]
     (f : AdmissibleGenerator) (p : FinProb α) {c : ℝ} (q : CappedVector α c) : ℝ :=
   scaledCappedCost f 1 p q
 
-/-- The scaled capped value `g_{f,c}^{(a)}` in equation (37). -/
+/-- The scaled capped value `g_{f,c}^{(a)}` in equation (52). -/
 noncomputable def scaledCappedValue {α : Type*} [Fintype α]
     (f : AdmissibleGenerator) (a c : ℝ) (p : FinProb α) : ℝ :=
   sInf {v : ℝ | ∃ q : CappedVector α c, v = scaledCappedCost f a p q}
 
-/-- The capped value `g_{f,c}` in equation (36). -/
+/-- The capped value `g_{f,c}` in equation (50). -/
 noncomputable def cappedValue {α : Type*} [Fintype α]
     (f : AdmissibleGenerator) (c : ℝ) (p : FinProb α) : ℝ :=
   scaledCappedValue f 1 c p

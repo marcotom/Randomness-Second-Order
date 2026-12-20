@@ -71,7 +71,7 @@ theorem rightDeriv_supporting (f : AdmissibleGenerator) {u v : ℝ}
     dsimp [rightDeriv] at this ⊢
     linarith
 
-/-- The function `γ` is nonincreasing, as asserted in equation (55). -/
+/-- Equations (83)--(84) show that `γ` from (82) is nonincreasing. -/
 theorem gamma_antitoneOn (f : AdmissibleGenerator) :
     AntitoneOn (gamma f) (Set.Ioi 0) := by
   intro u hu v hv huv

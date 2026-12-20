@@ -132,7 +132,7 @@ section UniformCapped
 
 variable {A : Type} [Fintype A]
 
-/-- Equation (97): the capped program for a uniform positive law. -/
+/-- Equation (144): the capped program for a uniform positive law. -/
 theorem cappedValue_uniform_exact (f : AdmissibleGenerator)
     (p : FinProb A) (hp : ∀ a, 0 < p a)
     (hunif : ∀ a, (Fintype.card A : ℝ) * p a = 1)
@@ -210,7 +210,7 @@ theorem cappedValue_uniform_exact (f : AdmissibleGenerator)
     simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     ring
 
-/-- The scaled form of equation (97), used by the optimized-reference
+/-- The scaled formula (160), used by the optimized-reference
 endpoint argument. -/
 theorem scaledCappedValue_uniform_exact (f : AdmissibleGenerator)
     (p : FinProb A) (hp : ∀ a, 0 < p a)
@@ -500,7 +500,7 @@ theorem fiberCappedValue_le_map_zero (f : AdmissibleGenerator)
       (by norm_num) (Real.rpow_nonneg (by norm_num) _) (fiberSupportLaw P y)).2
 
 theorem centerCDF_tendsto_standard
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : variance₂ P = 0)
     (hV : 0 < totalVariance P) (u : ℝ) :
     Tendsto (fun n ↦ (P.marginal.iid n).event
@@ -509,7 +509,7 @@ theorem centerCDF_tendsto_standard
   have hV1 : variance₁ P = totalVariance P := by
     rw [totalVariance, hV2, add_zero]
   have hV1pos : 0 < variance₁ P := by rwa [hV1]
-  have hraw := center_tendstoGaussianCDF hBE P hpY
+  have hraw := center_tendstoGaussianCDF P hpY
     (-u * Real.sqrt (totalVariance P)) (Or.inr hV1pos.ne')
   simp only [if_neg hV1pos.ne'] at hraw
   have hsqrt : Real.sqrt (variance₁ P) = Real.sqrt (totalVariance P) := by rw [hV1]
@@ -519,7 +519,7 @@ theorem centerCDF_tendsto_standard
   field_simp [hsqrtV.ne']
 
 theorem endpointCappedAverage_tendsto
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV2 : variance₂ P = 0) (hV : 0 < totalVariance P) (x : ℝ) :
     Tendsto (fun n ↦ endpointCappedAverage f P n x) atTop
@@ -570,8 +570,8 @@ theorem endpointCappedAverage_tendsto
         rw [this]
         exact hsd
       simpa [Real.dist_eq] using hPhiCont hdist
-    have hCDFupper := centerCDF_tendsto_standard hBE P hpY hV2 hV x
-    have hCDFlower := centerCDF_tendsto_standard hBE P hpY hV2 hV (x + s)
+    have hCDFupper := centerCDF_tendsto_standard P hpY hV2 hV x
+    have hCDFlower := centerCDF_tendsto_standard P hpY hV2 hV (x + s)
     have hprobUpper : ∀ᶠ n in atTop,
         (P.marginal.iid n).event
           {y | center P y ≤ -x * Real.sqrt (totalVariance P)} <
@@ -758,7 +758,7 @@ def AdmissibleShift (τ : ℕ → ℝ) : Prop :=
     Tendsto (fun n ↦ τ n / Real.sqrt (n : ℝ)) atTop (𝓝 0)
 
 theorem movingEntropyEvent_tendsto
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : variance₂ P = 0)
     (hV : 0 < totalVariance P) (x : ℝ) (τ : ℕ → ℝ)
     (hτ : AdmissibleShift τ) :
@@ -786,8 +786,8 @@ theorem movingEntropyEvent_tendsto
     have hsub : -(x - s) - -x = s := by ring
     rw [hsub, abs_of_nonneg hs.le]
     exact hsd
-  have hCDFleft := centerCDF_tendsto_standard hBE P hpY hV2 hV (x + s)
-  have hCDFright := centerCDF_tendsto_standard hBE P hpY hV2 hV (x - s)
+  have hCDFleft := centerCDF_tendsto_standard P hpY hV2 hV (x + s)
+  have hCDFright := centerCDF_tendsto_standard P hpY hV2 hV (x - s)
   have hleftEv : ∀ᶠ n in atTop,
       gaussianCDF (-(x + s)) - ε / 4 <
         (P.marginal.iid n).event
@@ -853,13 +853,13 @@ theorem movingEntropyEvent_tendsto
   constructor <;> linarith
 
 theorem endpointShiftedTailAverage_tendsto
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV2 : variance₂ P = 0) (hV : 0 < totalVariance P)
     (x : ℝ) (τ : ℕ → ℝ) (hτ : AdmissibleShift τ) :
     Tendsto (fun n ↦ endpointShiftedTailAverage f P n x (τ n)) atTop
       (𝓝 (f 0 * gaussianCDF (-x))) := by
-  have hprob := movingEntropyEvent_tendsto hBE P hpY hV2 hV x τ hτ
+  have hprob := movingEntropyEvent_tendsto P hpY hV2 hV x τ hτ
   have hconst : Tendsto (fun _ : ℕ ↦ f 0) atTop (𝓝 (f 0)) := tendsto_const_nhds
   have hmul := hconst.mul hprob
   apply hmul.congr'
@@ -868,7 +868,7 @@ theorem endpointShiftedTailAverage_tendsto
 
 /-- **Lemma 16 (uniform endpoint).** -/
 theorem paperLemma16
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV2 : variance₂ P = 0) (hV : 0 < totalVariance P) (x : ℝ) :
     (∀ y (z : Support (P.conditional y)),
@@ -881,10 +881,10 @@ theorem paperLemma16
         (𝓝 (f 0 * (1 - gaussianCDF x))) := by
   refine ⟨conditional_uniform_on_support P hpY hV2, ?_, ?_⟩
   · simpa only [gaussianCDF_neg] using
-      endpointCappedAverage_tendsto hBE f P hpY hV2 hV x
+      endpointCappedAverage_tendsto f P hpY hV2 hV x
   · intro τ hτ
     simpa only [gaussianCDF_neg] using
-      endpointShiftedTailAverage_tendsto hBE f P hpY hV2 hV x τ hτ
+      endpointShiftedTailAverage_tendsto f P hpY hV2 hV x τ hτ
 
 end UniformEndpoint
 

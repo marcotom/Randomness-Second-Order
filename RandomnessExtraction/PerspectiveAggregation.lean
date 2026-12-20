@@ -176,7 +176,7 @@ theorem average_le_one (π : ∀ n, FinProb (E n))
       (π n).expect_mono (hq1 n)
     _ = 1 := (π n).expect_const 1
 
-/-- The tail-tilted reference in equation (94). -/
+/-- The tail-tilted reference in equation (139). -/
 noncomputable def tiltedReference (π : ∀ n, FinProb (E n))
     (q : ∀ n, E n → ℝ) (hq0 : ∀ n e, 0 ≤ q n e)
     (n : ℕ) (hbar : 0 < average π q n) : FinProb (E n) where
@@ -195,7 +195,7 @@ theorem tiltedReference_apply (π : ∀ n, FinProb (E n))
     tiltedReference π q hq0 n hbar e =
       π n e * q n e / average π q n := rfl
 
-/-- Jensen step (88), including reference-zero coordinates. -/
+/-- Jensen step (136)–(137), including reference-zero coordinates. -/
 theorem weighted_modifiedTail_jensen (f : AdmissibleGenerator)
     (π R : FinProb (E n)) (r : E n → ℝ) (hr : ∀ e, 0 ≤ r e) :
     f (π.expect r) ≤

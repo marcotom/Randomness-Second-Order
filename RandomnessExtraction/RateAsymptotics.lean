@@ -20,7 +20,7 @@ open OneShot LightAchievability PerspectiveAggregation
 
 set_option maxHeartbeats 800000
 
-/-- Equation (5), the second-order output-rate condition. -/
+/-- Equation (11), the second-order output-rate condition. -/
 def SecondOrderRate {X Y : Type} [Fintype X] [Fintype Y]
     (P : FiniteSource X Y) (M : ℕ → ℕ) (L : ℝ) : Prop :=
   Tendsto (fun n ↦
@@ -212,7 +212,7 @@ theorem fUnconditionalTail_antitone
 
 theorem fixedGamma_rate_tendsto
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L : ℝ)
     (hV : 0 < totalVariance P) (hRate : SecondOrderRate P M L) :
@@ -228,7 +228,7 @@ theorem fixedGamma_rate_tendsto
     apply tendsto_moving_of_antitone _ g u _
     · exact fun n ↦ endpointCappedAverage_antitone f P n
     · intro z
-      exact (paperProposition17 hBE f P hpY hV z).1
+      exact (paperProposition17 f P hpY hV z).1
     · exact (continuous_gaussianProfile f hr.1 hr.2).continuousAt
     · exact hu
   apply hmove.congr'
@@ -238,7 +238,7 @@ theorem fixedGamma_rate_tendsto
 
 theorem optimizedGamma_rate_tendsto
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L : ℝ)
     (hV : 0 < totalVariance P) (hRate : SecondOrderRate P M L) :
@@ -252,7 +252,7 @@ theorem optimizedGamma_rate_tendsto
     apply tendsto_moving_of_antitone _ g u _
     · exact fun n ↦ optimizedCappedProfileValue_antitone f P n
     · intro z
-      exact (paperProposition18 hBE f P hpY hV z).1
+      exact (paperProposition18 f P hpY hV z).1
     · exact f.continuous.continuousAt.comp
         continuous_gaussianCDF.continuousAt
     · exact hu
@@ -263,7 +263,7 @@ theorem optimizedGamma_rate_tendsto
 
 theorem shiftedTailAverage_rate_tendsto
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (L : ℝ)
     (hV : 0 < totalVariance P) (hRate : SecondOrderRate P M L) :
@@ -278,7 +278,7 @@ theorem shiftedTailAverage_rate_tendsto
     (fun n x ↦ endpointShiftedTailAverage f P n x (canonicalShift n))
     g u (-L / Real.sqrt (totalVariance P))
     (fun n ↦ endpointShiftedTailAverage_antitone f P n (canonicalShift n))
-    (fun z ↦ (paperProposition17 hBE f P hpY hV z).2
+    (fun z ↦ (paperProposition17 f P hpY hV z).2
       canonicalShift canonicalShift_admissible)
     (continuous_gaussianProfile f hr.1 hr.2).continuousAt
     (rateParameter_tendsto P M L hV hRate)
@@ -286,7 +286,7 @@ theorem shiftedTailAverage_rate_tendsto
 
 theorem fUnconditionalTail_rate_tendsto
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (L : ℝ)
     (hV : 0 < totalVariance P) (hRate : SecondOrderRate P M L) :
@@ -300,7 +300,7 @@ theorem fUnconditionalTail_rate_tendsto
     g u (-L / Real.sqrt (totalVariance P))
     (fun n ↦ fUnconditionalTail_antitone f P n (canonicalShift n))
     (fun z ↦ f.continuous.continuousAt.tendsto.comp
-      ((paperProposition18 hBE f P hpY hV z).2
+      ((paperProposition18 f P hpY hV z).2
         canonicalShift canonicalShift_admissible))
     (f.continuous.continuousAt.comp continuous_gaussianCDF.continuousAt)
     (rateParameter_tendsto P M L hV hRate)
@@ -308,7 +308,7 @@ theorem fUnconditionalTail_rate_tendsto
 
 theorem unconditionalTail_rate_tendsto
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (L : ℝ)
     (hV : 0 < totalVariance P) (hRate : SecondOrderRate P M L) :
@@ -333,7 +333,7 @@ theorem unconditionalTail_rate_tendsto
       unfold threshold
       gcongr)
     (fun z ↦ by
-      simpa using ((paperProposition18 hBE f P hpY hV z).2
+      simpa using ((paperProposition18 f P hpY hV z).2
         canonicalShift canonicalShift_admissible).neg)
     continuous_gaussianCDF.continuousAt.neg
     (rateParameter_tendsto P M L hV hRate)

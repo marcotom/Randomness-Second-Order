@@ -26,15 +26,15 @@ variable {X Y : Type} [Fintype X] [Fintype Y]
 noncomputable def information (P : FiniteSource X Y) (x : X) (y : Y) : ℝ :=
   -Real.logb 2 (P.conditional y x)
 
-/-- `h(y)` in equation (68). -/
+/-- `h(y)` in equation (99). -/
 noncomputable def fiberEntropy (P : FiniteSource X Y) (y : Y) : ℝ :=
   (P.conditional y).expect (fun x ↦ information P x y)
 
-/-- `v(y)` in equation (69). -/
+/-- `v(y)` in equation (100). -/
 noncomputable def fiberVariance (P : FiniteSource X Y) (y : Y) : ℝ :=
   (P.conditional y).expect (fun x ↦ (information P x y - fiberEntropy P y) ^ 2)
 
-/-- `ρ(y)` in equation (70). -/
+/-- `ρ(y)` in equation (101). -/
 noncomputable def fiberThirdMoment (P : FiniteSource X Y) (y : Y) : ℝ :=
   (P.conditional y).expect (fun x ↦ |information P x y - fiberEntropy P y| ^ 3)
 
@@ -90,7 +90,7 @@ noncomputable def center (P : FiniteSource X Y) {n : ℕ}
     (y : Fin n → Y) : ℝ :=
   (conditionalMean P y - n * entropy P) / Real.sqrt n
 
-/-- Conditional tail `Qₙ(yⁿ;x)` in equation (71). -/
+/-- Conditional tail `Qₙ(yⁿ;x)` in equation (106). -/
 noncomputable def conditionalTail (P : FiniteSource X Y) {n : ℕ}
     (y : Fin n → Y) (x : ℝ) : ℝ :=
   (conditionalProduct P y).event
@@ -216,17 +216,17 @@ private theorem iid_normalized_event_eq (p : FinProb A) (g : A → ℝ)
 /-- The ordinary finite-i.i.d. CLT, derived from Fact 12 with its explicit
 Berry--Esseen remainder. -/
 theorem iid_centered_cdf_tendsto
-    (hBE : paperFact12.{0}) (p : FinProb A) (g : A → ℝ)
+    (p : FinProb A) (g : A → ℝ)
     (hv : 0 < finiteVariance p g) (t : ℝ) :
     Tendsto (fun n ↦ (p.iid n).event
       {ω | (∑ i, centered p g (ω i)) / Real.sqrt n ≤ t})
       atTop (𝓝 (gaussianCDF (t / Real.sqrt (finiteVariance p g)))) := by
   let v := finiteVariance p g
   let ρ := finiteThirdMoment p g
-  let R : ℕ → ℝ := fun n ↦ berryEsseenConstant hBE * ((n : ℝ) * ρ) /
+  let R : ℕ → ℝ := fun n ↦ berryEsseenConstant * ((n : ℝ) * ρ) /
     (Real.sqrt ((n : ℝ) * v)) ^ 3
   have hR : Tendsto R atTop (𝓝 0) :=
-    berryEsseen_iid_rate_tendsto_zero hBE ρ v hv
+    berryEsseen_iid_rate_tendsto_zero ρ v hv
   have hbound : ∀ᶠ n in atTop,
       |(p.iid n).event {ω | (∑ i, centered p g (ω i)) / Real.sqrt n ≤ t} -
         gaussianCDF (t / Real.sqrt v)| ≤ R n := by
@@ -238,7 +238,7 @@ theorem iid_centered_cdf_tendsto
     have hvarNeg : 0 < p.expect (fun a ↦ (-centered p g a) ^ 2) := by
       rw [hvarEq]
       exact hv
-    have hBEbound := iid_berryEsseen (A := A) hBE p (fun a ↦ -centered p g a)
+    have hBEbound := iid_berryEsseen (A := A) p (fun a ↦ -centered p g a)
       (expect_neg_centered p g) n hn hvarNeg (t / Real.sqrt v)
     rw [hvarEq, hrhoEq] at hBEbound
     rw [iid_normalized_event_eq p g n hn v t hv] at hBEbound
@@ -405,7 +405,7 @@ theorem finiteVariance_neg (p : FinProb A) (g : A → ℝ) :
 /-- Weak law of large numbers for a finite i.i.d. law, proved from the same
 Berry--Esseen input. -/
 theorem iid_weakLaw
-    (hBE : paperFact12.{0}) (p : FinProb A) (hp : ∀ a, 0 < p a) (g : A → ℝ) :
+    (p : FinProb A) (hp : ∀ a, 0 < p a) (g : A → ℝ) :
     TendstoInProbabilityZero (fun n ↦ Fin n → A) (fun n ↦ p.iid n)
       (fun n ω ↦ (∑ i, centered p g (ω i)) / n) := by
   intro ε hε
@@ -456,8 +456,8 @@ theorem iid_weakLaw
       rw [div_le_iff₀ hsv]
       nlinarith
     have hPhi : gaussianCDF (-K / Real.sqrt v) < ε / 8 := hz0 _ harg
-    have hCLTpos := iid_centered_cdf_tendsto hBE p g hv (-K)
-    have hCLTnegRaw := iid_centered_cdf_tendsto hBE p (fun a ↦ -g a)
+    have hCLTpos := iid_centered_cdf_tendsto p g hv (-K)
+    have hCLTnegRaw := iid_centered_cdf_tendsto p (fun a ↦ -g a)
       (by simpa [finiteVariance_neg, v] using hv) (-K)
     have hCLTneg : Tendsto (fun n ↦ (p.iid n).event
         {ω | (∑ i, -centered p g (ω i)) / Real.sqrt n ≤ -K})
@@ -491,8 +491,8 @@ theorem iid_weakLaw
         rw [div_le_iff₀ hsv]
         nlinarith
       have hPhiA : gaussianCDF (-KA / Real.sqrt v) < a / 8 := hzA _ hargA
-      have hCLTposA := iid_centered_cdf_tendsto hBE p g hv (-KA)
-      have hCLTnegRawA := iid_centered_cdf_tendsto hBE p (fun b ↦ -g b)
+      have hCLTposA := iid_centered_cdf_tendsto p g hv (-KA)
+      have hCLTnegRawA := iid_centered_cdf_tendsto p (fun b ↦ -g b)
         (by simpa [finiteVariance_neg, v] using hv) (-KA)
       have hCLTnegA : Tendsto (fun n ↦ (p.iid n).event
           {ω | (∑ i, -centered p g (ω i)) / Real.sqrt n ≤ -KA})
@@ -580,12 +580,12 @@ theorem conditionalVariance_centered (P : FiniteSource X Y) {n : ℕ}
 
 /-- The conditional variance law of large numbers used in Lemma 13. -/
 theorem conditionalVariance_weakLaw
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) :
     TendstoInProbabilityZero (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun n y ↦ conditionalVariance P y / (n : ℝ) - variance₂ P) := by
   intro ε hε
-  have hraw := iid_weakLaw hBE P.marginal hpY (fiberVariance P) ε hε
+  have hraw := iid_weakLaw P.marginal hpY (fiberVariance P) ε hε
   apply hraw.congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
   apply congrArg (P.marginal.iid n).event
@@ -596,7 +596,7 @@ theorem conditionalVariance_weakLaw
 /-- The outer ordinary CLT for the random conditional mean, including its
 degenerate `V₁=0` interpretation. -/
 theorem center_tendstoGaussianCDF
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) :
     TendstoGaussianCDF (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun _ y ↦ center P y) (variance₁ P) := by
@@ -630,14 +630,14 @@ theorem center_tendstoGaussianCDF
       exact tendsto_const_nhds
   · have hv : 0 < variance₁ P :=
       lt_of_le_of_ne (variance₁_nonneg P) (Ne.symm hv0)
-    have hclt := iid_centered_cdf_tendsto hBE P.marginal (fiberEntropy P)
+    have hclt := iid_centered_cdf_tendsto P.marginal (fiberEntropy P)
       (by simpa only [finiteVariance_fiberEntropy] using hv) t
     simpa only [center_eq_centered_sum, finiteVariance_fiberEntropy, hv0, if_false]
       using hclt
 
 /-- The outer conditional-mean fluctuation is tight. -/
 theorem center_tightInProbability
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) :
     TightInProbability (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun _ y ↦ center P y) := by
@@ -693,7 +693,7 @@ theorem center_tightInProbability
       hzL _ hargL
     have hPhiR : 1 - ε / 8 < gaussianCDF ((K / 2) / Real.sqrt (variance₁ P)) :=
       hzR _ hargR
-    have hclt := center_tendstoGaussianCDF hBE P hpY
+    have hclt := center_tendstoGaussianCDF P hpY
     have hleftCLT := hclt (-K) (Or.inl (neg_ne_zero.mpr hK.ne'))
     have hrightCLT := hclt (K / 2) (Or.inl (div_ne_zero hK.ne' (by norm_num)))
     simp only [hv0, if_false] at hleftCLT hrightCLT
@@ -793,13 +793,12 @@ theorem conditional_thirdMoment_sum (P : FiniteSource X Y) {n : ℕ}
       (fun z ↦ |information P z (y i) - fiberEntropy P (y i)| ^ 3)) =
       ∑ i, fiberThirdMoment P (y i) := rfl
 
-/-- The explicit conditional Berry--Esseen estimate appearing as equation
-(73) in the proof of Lemma 13. -/
+/-- The conditional Berry–Esseen estimate used to derive (109) in the proof of Lemma 13. -/
 theorem conditionalTail_berryEsseen
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y) {n : ℕ}
+    (P : FiniteSource X Y) {n : ℕ}
     (y : Fin n → Y) (x : ℝ) (hσ : 0 < conditionalVariance P y) :
     |conditionalTail P y x - gaussianCDF (empiricalGaussianArgument P y x)| ≤
-      berryEsseenConstant hBE * (∑ i, fiberThirdMoment P (y i)) /
+      berryEsseenConstant * (∑ i, fiberThirdMoment P (y i)) /
         (Real.sqrt (conditionalVariance P y)) ^ 3 := by
   let W : ∀ _ : Fin n, X → ℝ :=
     fun i z ↦ information P z (y i) - fiberEntropy P (y i)
@@ -812,7 +811,7 @@ theorem conditionalTail_berryEsseen
     change (P.conditional (y i)).expect (fun z ↦ information P z (y i)) -
       (P.conditional (y i)).expect (fun z ↦ information P z (y i)) = 0
     exact sub_self _
-  have hraw := (Classical.choose_spec hBE).2 n (fun _ : Fin n ↦ X)
+  have hraw := finiteProduct_berryEsseen_upperTail n (fun _ : Fin n ↦ X)
     (fun i ↦ P.conditional (y i)) W hW
   dsimp only at hraw
   have hineq := hraw (by simpa only [W, conditional_secondMoment_sum] using hσ)
@@ -859,15 +858,16 @@ theorem fiberThirdMoment_le_total (P : FiniteSource X Y) (y : Y) :
   exact Finset.single_le_sum (fun z _ ↦ fiberThirdMoment_nonneg P z)
     (Finset.mem_univ y)
 
-/-- Equation (73): on the event where the empirical conditional variance is
+/-- A version of (109) using the sum of the third moments as a uniform bound.
+On the event where the empirical conditional variance is
 at least `V₂/2`, the conditional Berry--Esseen error has a deterministic
 `O(n⁻¹/²)` upper bound. -/
 theorem conditionalTail_berryEsseen_rate
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y) {n : ℕ}
+    (P : FiniteSource X Y) {n : ℕ}
     (hn : 0 < n) (y : Fin n → Y) (x : ℝ) (hV2 : 0 < variance₂ P)
     (hgood : variance₂ P / 2 ≤ conditionalVariance P y / (n : ℝ)) :
     |conditionalTail P y x - gaussianCDF (empiricalGaussianArgument P y x)| ≤
-      berryEsseenConstant hBE * ((n : ℝ) * thirdMomentTotal P) /
+      berryEsseenConstant * ((n : ℝ) * thirdMomentTotal P) /
         (Real.sqrt ((n : ℝ) * (variance₂ P / 2))) ^ 3 := by
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
   have hbase : 0 < (n : ℝ) * (variance₂ P / 2) := mul_pos hnR (by linarith)
@@ -875,24 +875,24 @@ theorem conditionalTail_berryEsseen_rate
     have hh := (le_div_iff₀ hnR).mp hgood
     nlinarith
   have hσ : 0 < conditionalVariance P y := hbase.trans_le hσlower
-  have hraw := conditionalTail_berryEsseen hBE P y x hσ
+  have hraw := conditionalTail_berryEsseen P y x hσ
   have hthird : (∑ i, fiberThirdMoment P (y i)) ≤
       (n : ℝ) * thirdMomentTotal P := by
     calc
       (∑ i, fiberThirdMoment P (y i)) ≤ ∑ _i : Fin n, thirdMomentTotal P :=
         Finset.sum_le_sum fun i _ ↦ fiberThirdMoment_le_total P (y i)
       _ = (n : ℝ) * thirdMomentTotal P := by simp
-  have hnum : 0 ≤ berryEsseenConstant hBE *
+  have hnum : 0 ≤ berryEsseenConstant *
       (∑ i, fiberThirdMoment P (y i)) :=
-    mul_nonneg (berryEsseenConstant_nonneg hBE)
+    mul_nonneg berryEsseenConstant_nonneg
       (Finset.sum_nonneg fun i _ ↦ fiberThirdMoment_nonneg P (y i))
-  have hnumle : berryEsseenConstant hBE *
+  have hnumle : berryEsseenConstant *
       (∑ i, fiberThirdMoment P (y i)) ≤
-      berryEsseenConstant hBE * ((n : ℝ) * thirdMomentTotal P) :=
-    mul_le_mul_of_nonneg_left hthird (berryEsseenConstant_nonneg hBE)
-  have hnumTarget : 0 ≤ berryEsseenConstant hBE *
+      berryEsseenConstant * ((n : ℝ) * thirdMomentTotal P) :=
+    mul_le_mul_of_nonneg_left hthird berryEsseenConstant_nonneg
+  have hnumTarget : 0 ≤ berryEsseenConstant *
       ((n : ℝ) * thirdMomentTotal P) :=
-    mul_nonneg (berryEsseenConstant_nonneg hBE)
+    mul_nonneg berryEsseenConstant_nonneg
       (mul_nonneg hnR.le (thirdMomentTotal_nonneg P))
   have hsqrt : Real.sqrt ((n : ℝ) * (variance₂ P / 2)) ≤
       Real.sqrt (conditionalVariance P y) := Real.sqrt_le_sqrt hσlower
@@ -905,21 +905,21 @@ theorem conditionalTail_berryEsseen_rate
 /-- The conditional tail is asymptotically equal in probability to the
 Gaussian approximation with its empirical variance still present. -/
 theorem conditionalTail_empiricalGaussian_tendsto
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : 0 < variance₂ P) (x : ℝ) :
     TendstoInProbabilityZero (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun _ y ↦ conditionalTail P y x -
         gaussianCDF (empiricalGaussianArgument P y x)) := by
   intro ε hε
   let R : ℕ → ℝ := fun n ↦
-    berryEsseenConstant hBE * ((n : ℝ) * thirdMomentTotal P) /
+    berryEsseenConstant * ((n : ℝ) * thirdMomentTotal P) /
       (Real.sqrt ((n : ℝ) * (variance₂ P / 2))) ^ 3
   have hR : Tendsto R atTop (nhds 0) :=
-    berryEsseen_iid_rate_tendsto_zero hBE (thirdMomentTotal P)
+    berryEsseen_iid_rate_tendsto_zero (thirdMomentTotal P)
       (variance₂ P / 2) (by linarith)
   have hRsmall : ∀ᶠ n in atTop, R n < ε :=
     (tendsto_order.1 hR).2 ε hε
-  have hbad := conditionalVariance_weakLaw hBE P hpY (variance₂ P / 2) (by linarith)
+  have hbad := conditionalVariance_weakLaw P hpY (variance₂ P / 2) (by linarith)
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbad
   · exact Eventually.of_forall fun n ↦ (P.marginal.iid n).event_nonneg _
   · filter_upwards [eventually_gt_atTop 0, hRsmall] with n hn hRn
@@ -930,13 +930,13 @@ theorem conditionalTail_empiricalGaussian_tendsto
       have habs : |conditionalVariance P y / (n : ℝ) - variance₂ P| <
           variance₂ P / 2 := lt_of_not_ge hnot
       linarith [abs_lt.mp habs |>.1]
-    have hbound := conditionalTail_berryEsseen_rate hBE P hn y x hV2 hgood
+    have hbound := conditionalTail_berryEsseen_rate P hn y x hV2 hgood
     have herr : ε ≤
         |conditionalTail P y x - gaussianCDF (empiricalGaussianArgument P y x)| := hy
     exact (not_le_of_gt hRn (herr.trans hbound))
 
 theorem inverseSqrtConditionalVariance_tendsto
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : 0 < variance₂ P) :
     TendstoInProbabilityZero (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun n y ↦ (Real.sqrt (conditionalVariance P y / (n : ℝ)))⁻¹ -
@@ -945,20 +945,20 @@ theorem inverseSqrtConditionalVariance_tendsto
     (fun n ↦ P.marginal.iid n)
     (fun n y ↦ conditionalVariance P y / (n : ℝ)) (variance₂ P)
     (fun r ↦ (Real.sqrt r)⁻¹)
-  · exact conditionalVariance_weakLaw hBE P hpY
+  · exact conditionalVariance_weakLaw P hpY
   · exact Real.continuous_sqrt.continuousAt.inv₀
       (Real.sqrt_ne_zero'.2 hV2)
 
 theorem normalizedEmpiricalArgument_tendsto
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : 0 < variance₂ P) (x : ℝ) :
     TendstoInProbabilityZero (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun _ y ↦ normalizedEmpiricalGaussianArgument P y x -
         limitingGaussianArgument P y x) := by
-  have hinv := inverseSqrtConditionalVariance_tendsto hBE P hpY hV2
+  have hinv := inverseSqrtConditionalVariance_tendsto P hpY hV2
   have htight := tightInProbability_const_add (fun n ↦ P.marginal.iid n)
     (fun _ y ↦ center P y) (x * Real.sqrt (totalVariance P))
-    (center_tightInProbability hBE P hpY)
+    (center_tightInProbability P hpY)
   have hprod := tendstoInProbabilityZero_mul_tight (fun n ↦ P.marginal.iid n)
     (fun n y ↦ (Real.sqrt (conditionalVariance P y / (n : ℝ)))⁻¹ -
       (Real.sqrt (variance₂ P))⁻¹)
@@ -969,13 +969,13 @@ theorem normalizedEmpiricalArgument_tendsto
   ring
 
 theorem empiricalArgument_eq_normalized_tendsto
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : 0 < variance₂ P) (x : ℝ) :
     TendstoInProbabilityZero (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun _ y ↦ empiricalGaussianArgument P y x -
         normalizedEmpiricalGaussianArgument P y x) := by
   intro ε hε
-  have hbad := conditionalVariance_weakLaw hBE P hpY (variance₂ P / 2) (by linarith)
+  have hbad := conditionalVariance_weakLaw P hpY (variance₂ P / 2) (by linarith)
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbad
   · exact Eventually.of_forall fun n ↦ (P.marginal.iid n).event_nonneg _
   · filter_upwards [eventually_gt_atTop 0] with n hn
@@ -997,7 +997,7 @@ theorem empiricalArgument_eq_normalized_tendsto
       exact (not_le_of_gt hε hy)
 
 theorem empiricalArgument_tendsto
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : 0 < variance₂ P) (x : ℝ) :
     TendstoInProbabilityZero (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun _ y ↦ empiricalGaussianArgument P y x -
@@ -1007,13 +1007,13 @@ theorem empiricalArgument_tendsto
       normalizedEmpiricalGaussianArgument P y x)
     (fun _ y ↦ normalizedEmpiricalGaussianArgument P y x -
       limitingGaussianArgument P y x)
-    (empiricalArgument_eq_normalized_tendsto hBE P hpY hV2 x)
-    (normalizedEmpiricalArgument_tendsto hBE P hpY hV2 x)
+    (empiricalArgument_eq_normalized_tendsto P hpY hV2 x)
+    (normalizedEmpiricalArgument_tendsto P hpY hV2 x)
   simpa only [sub_add_sub_cancel] using hadd
 
 /-- **Lemma 13 (conditional CLT).** -/
 theorem paperLemma13
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : 0 < variance₂ P) (x : ℝ) :
     TendstoInProbabilityZero (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
         (fun _ y ↦ conditionalTail P y x -
@@ -1021,19 +1021,19 @@ theorem paperLemma13
       TendstoGaussianCDF (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
         (fun _ y ↦ center P y) (variance₁ P) := by
   constructor
-  · have hBEpart := conditionalTail_empiricalGaussian_tendsto hBE P hpY hV2 x
+  · have hBEpart := conditionalTail_empiricalGaussian_tendsto P hpY hV2 x
     have hCDFpart := tendstoInProbabilityZero_uniformContinuous_sub
       (fun n ↦ P.marginal.iid n)
       (fun _ y ↦ empiricalGaussianArgument P y x)
       (fun _ y ↦ limitingGaussianArgument P y x) gaussianCDF
-      (empiricalArgument_tendsto hBE P hpY hV2 x) uniformContinuous_gaussianCDF
+      (empiricalArgument_tendsto P hpY hV2 x) uniformContinuous_gaussianCDF
     have hadd := tendstoInProbabilityZero_add (fun n ↦ P.marginal.iid n)
       (fun _ y ↦ conditionalTail P y x -
         gaussianCDF (empiricalGaussianArgument P y x))
       (fun _ y ↦ gaussianCDF (empiricalGaussianArgument P y x) -
         gaussianCDF (limitingGaussianArgument P y x)) hBEpart hCDFpart
     simpa only [sub_add_sub_cancel] using hadd
-  · exact center_tendstoGaussianCDF hBE P hpY
+  · exact center_tendstoGaussianCDF P hpY
 
 end FiniteLimitTools
 

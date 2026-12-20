@@ -361,7 +361,7 @@ theorem meanEntropyDefect_pos (P : FiniteSource X Y)
   · refine ⟨y₀, Finset.mem_univ y₀, ?_⟩
     exact mul_pos (hpY y₀) (entropyDefect_pos_of_fiberVariance_pos P y₀ hy₀)
 
-/-- The typical event in equation (76). -/
+/-- The typical event in (112)–(113). -/
 def IsTypical (P : FiniteSource X Y) (K : ℝ) {n : ℕ}
     (y : Fin n → Y) : Prop :=
   |center P y| ≤ K ∧
@@ -462,7 +462,7 @@ theorem logb_fiberSupport_card (P : FiniteSource X Y) {n : ℕ}
   intro i _
   exact_mod_cast (support_card_pos (P.conditional (y i))).ne'
 
-/-- Equation (79), including the support cardinality identity that is
+/-- Equations (118)–(119), including the support cardinality identity that is
 implicit in the paper's product notation. -/
 theorem supportGap_identity (P : FiniteSource X Y) {n : ℕ}
     (y : Fin n → Y) (x : ℝ) :
@@ -474,10 +474,10 @@ theorem supportGap_identity (P : FiniteSource X Y) {n : ℕ}
   rw [Finset.sum_sub_distrib]
   ring
 
-/-- Equations (77) and (80): uniformly on a fixed typical set, the
+/-- Equation (116) shows that uniformly on a fixed typical set, the
 conditional tail stays in a compact subinterval of `(0,1)`. -/
 theorem typicalTail_boundedAway
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hV2 : 0 < variance₂ P) (x : ℝ) {K : ℝ} (hK : 0 ≤ K) :
     ∃ η : ℝ, 0 < η ∧ η < 1 / 2 ∧
       ∀ᶠ n in atTop, ∀ y : Fin n → Y, IsTypical P K y →
@@ -499,10 +499,10 @@ theorem typicalTail_boundedAway
     have hlt : gaussianCDF (-B) < 1 := gaussianCDF_lt_one _
     linarith
   let R : ℕ → ℝ := fun n ↦
-    berryEsseenConstant hBE * ((n : ℝ) * thirdMomentTotal P) /
+    berryEsseenConstant * ((n : ℝ) * thirdMomentTotal P) /
       (Real.sqrt ((n : ℝ) * (variance₂ P / 2))) ^ 3
   have hR : Tendsto R atTop (𝓝 0) :=
-    berryEsseen_iid_rate_tendsto_zero hBE (thirdMomentTotal P)
+    berryEsseen_iid_rate_tendsto_zero (thirdMomentTotal P)
       (variance₂ P / 2) (by linarith)
   have hRsmall : ∀ᶠ n in atTop, R n < η :=
     (tendsto_order.1 hR).2 η heta
@@ -511,7 +511,7 @@ theorem typicalTail_boundedAway
   intro y hy
   have hgood : variance₂ P / 2 ≤ conditionalVariance P y / (n : ℝ) := by
     linarith [abs_le.mp hy.2.1 |>.1]
-  have herr := conditionalTail_berryEsseen_rate hBE P hn y x hV2 hgood
+  have herr := conditionalTail_berryEsseen_rate P hn y x hV2 hgood
   change |conditionalTail P y x -
       gaussianCDF (empiricalGaussianArgument P y x)| ≤ R n at herr
   have harg := empiricalArgument_abs_le_on_typical P hn hV2 x hK y hy
@@ -655,10 +655,10 @@ theorem constant_div_sqrt_nat_mul_tendsto_zero (D c : ℝ) (hc : 0 < c) :
   dsimp [K]
   field_simp [Real.sqrt_ne_zero'.2 hnR, hsqrtc.ne']
 
-/-- Equation (78), in the uniform epsilon form actually needed by the
+/-- The uniform convergence consequence of (117) needed by the
 subsequence argument.  The bound is independent of the center shift `u`. -/
 theorem typical_uniformAntiConcentration
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hV2 : 0 < variance₂ P) (x K : ℝ) :
     ∀ T B : ℝ, 0 < T → 0 < B → ∀ ε : ℝ, 0 < ε →
       ∀ᶠ n in atTop, ∀ y : Fin n → Y, IsTypical P K y →
@@ -677,10 +677,10 @@ theorem typical_uniformAntiConcentration
       D / Real.sqrt ((n : ℝ) * (variance₂ P / 2)) < δ :=
     (tendsto_order.1 hgap).2 δ hδ
   let R : ℕ → ℝ := fun n ↦
-    berryEsseenConstant hBE * ((n : ℝ) * thirdMomentTotal P) /
+    berryEsseenConstant * ((n : ℝ) * thirdMomentTotal P) /
       (Real.sqrt ((n : ℝ) * (variance₂ P / 2))) ^ 3
   have hR : Tendsto R atTop (𝓝 0) :=
-    berryEsseen_iid_rate_tendsto_zero hBE (thirdMomentTotal P)
+    berryEsseen_iid_rate_tendsto_zero (thirdMomentTotal P)
       (variance₂ P / 2) (by linarith)
   have hRsmall : ∀ᶠ n in atTop, R n < ε / 4 :=
     (tendsto_order.1 hR).2 _ (by linarith)
@@ -699,8 +699,8 @@ theorem typical_uniformAntiConcentration
   let sU := u + B + 1
   let aL := shiftedThresholdParameter P n x sL
   let aU := shiftedThresholdParameter P n x sU
-  have herrL := conditionalTail_berryEsseen_rate hBE P hn y aL hV2 hgood
-  have herrU := conditionalTail_berryEsseen_rate hBE P hn y aU hV2 hgood
+  have herrL := conditionalTail_berryEsseen_rate P hn y aL hV2 hgood
+  have herrU := conditionalTail_berryEsseen_rate P hn y aU hV2 hgood
   change |conditionalTail P y aL - gaussianCDF (empiricalGaussianArgument P y aL)| ≤
       R n at herrL
   change |conditionalTail P y aU - gaussianCDF (empiricalGaussianArgument P y aU)| ≤
@@ -751,7 +751,7 @@ theorem typical_uniformAntiConcentration
   have hUlower := (abs_le.mp herrU).1
   linarith
 
-/-- The support condition following equation (79), uniformly on the typical
+/-- The support condition following equation (119), uniformly on the typical
 set. -/
 theorem typical_supportCondition_eventually
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
@@ -834,7 +834,7 @@ def UniformTypicalScaledApproximation (f : AdmissibleGenerator)
           |fiberScaledCappedValue f P y x a - f (a * supportTail P y x)| < ε
 
 theorem uniformTypicalScaledApproximation
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV2 : 0 < variance₂ P) (x : ℝ) {K : ℝ} (hK : 0 < K) :
     UniformTypicalScaledApproximation f P x K := by
@@ -846,7 +846,7 @@ theorem uniformTypicalScaledApproximation
           |fiberScaledCappedValue f P y x a - f (a * supportTail P y x)| < ε) :=
     (Filter.not_eventually.mp hnot)
   obtain ⟨η, heta, hetaHalf, hqEventually⟩ :=
-    typicalTail_boundedAway hBE P hV2 x hK.le
+    typicalTail_boundedAway P hV2 x hK.le
   have hfreq' : ∃ᶠ n : ℕ in atTop,
       (¬(∀ y : Fin n → Y, IsTypical P K y →
         ∀ a : ℝ, a ∈ Set.Icc aMin aMax →
@@ -905,7 +905,7 @@ theorem uniformTypicalScaledApproximation
       (fun j ↦ fiberSupportLaw P (yj (ψ j)))
       (fun j ↦ threshold P (χ j) x) := by
     intro T B hT hB δ hδ
-    have hraw := typical_uniformAntiConcentration hBE P hV2 x K
+    have hraw := typical_uniformAntiConcentration P hV2 x K
       T B hT hB δ hδ
     have hcomp := hχ.eventually hraw
     filter_upwards [hcomp] with j hj
@@ -975,13 +975,13 @@ theorem entropyDefect_centered (P : FiniteSource X Y) {n : ℕ}
   field_simp [Nat.cast_ne_zero.mpr hn.ne']
 
 theorem entropyDefect_weakLaw
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) :
     TendstoInProbabilityZero (fun n ↦ Fin n → Y) (fun n ↦ P.marginal.iid n)
       (fun n y ↦ (∑ i, entropyDefect P (y i)) / (n : ℝ) -
         meanEntropyDefect P) := by
   intro ε hε
-  have hraw := iid_weakLaw hBE P.marginal hpY (entropyDefect P) ε hε
+  have hraw := iid_weakLaw P.marginal hpY (entropyDefect P) ε hε
   apply hraw.congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
   apply congrArg (P.marginal.iid n).event
@@ -990,15 +990,15 @@ theorem entropyDefect_weakLaw
   rw [entropyDefect_centered P hn y]
 
 theorem typical_complement_small
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y) (hV2 : 0 < variance₂ P) :
     ∀ δ : ℝ, 0 < δ → ∃ K : ℝ, 0 < K ∧
       ∀ᶠ n in atTop,
         (P.marginal.iid n).event {y | ¬IsTypical P K y} < δ := by
   intro δ hδ
   obtain ⟨K, hK, hcenter⟩ :=
-    center_tightInProbability hBE P hpY (δ / 3) (by linarith)
-  have hvarLim := conditionalVariance_weakLaw hBE P hpY
+    center_tightInProbability P hpY (δ / 3) (by linarith)
+  have hvarLim := conditionalVariance_weakLaw P hpY
     (variance₂ P / 2) (by linarith)
   have hvar : ∀ᶠ n in atTop,
       (P.marginal.iid n).event
@@ -1006,7 +1006,7 @@ theorem typical_complement_small
           |conditionalVariance P y / (n : ℝ) - variance₂ P|} < δ / 3 :=
     (tendsto_order.1 hvarLim).2 _ (by linarith)
   have hD0 : 0 < meanEntropyDefect P := meanEntropyDefect_pos P hpY hV2
-  have hdefLim := entropyDefect_weakLaw hBE P hpY
+  have hdefLim := entropyDefect_weakLaw P hpY
     (meanEntropyDefect P / 2) (by linarith)
   have hdef : ∀ᶠ n in atTop,
       (P.marginal.iid n).event
@@ -1097,7 +1097,7 @@ theorem expect_le_local_add_bad
       by_cases hz : z ∈ Gᶜ <;> simp [hz, mul_comm]
 
 theorem conditionalCappedError_tendsto_zero
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV2 : 0 < variance₂ P) (x : ℝ) :
     Tendsto (fun n ↦ conditionalCappedError f P n x) atTop (𝓝 0) := by
@@ -1120,9 +1120,9 @@ theorem conditionalCappedError_tendsto_zero
       rw [hzero n]
       exact hε
     · have hf0pos : 0 < f 0 := lt_of_le_of_ne f.map_zero_nonneg (Ne.symm hf0)
-      obtain ⟨K, hK, htyp⟩ := typical_complement_small hBE P hpY hV2
+      obtain ⟨K, hK, htyp⟩ := typical_complement_small P hpY hV2
         (ε / (8 * f 0)) (div_pos hε (mul_pos (by norm_num) hf0pos))
-      have hunif := uniformTypicalScaledApproximation hBE f P hpY hV2 x hK
+      have hunif := uniformTypicalScaledApproximation f P hpY hV2 x hK
         (1 / 2) 2 (by norm_num) (by norm_num) (ε / 2) (by linarith)
       filter_upwards [htyp, hunif] with n hbad hgood
       rw [conditionalCappedError]
@@ -1148,13 +1148,13 @@ theorem conditionalCappedError_tendsto_zero
 
 /-- **Lemma 14 (uniform conditional scaled approximation).** -/
 theorem paperLemma14
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV2 : 0 < variance₂ P) (x : ℝ) {K : ℝ} (hK : 0 < K) :
     UniformTypicalScaledApproximation f P x K ∧
       Tendsto (fun n ↦ conditionalCappedError f P n x) atTop (𝓝 0) := by
-  exact ⟨uniformTypicalScaledApproximation hBE f P hpY hV2 x hK,
-    conditionalCappedError_tendsto_zero hBE f P hpY hV2 x⟩
+  exact ⟨uniformTypicalScaledApproximation f P hpY hV2 x hK,
+    conditionalCappedError_tendsto_zero f P hpY hV2 x⟩
 
 end ConditionalCapped
 

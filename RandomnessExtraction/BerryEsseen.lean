@@ -1,17 +1,17 @@
-import RandomnessExtraction.FiniteProbability
+import RandomnessExtraction.FiniteMeasure
+import RandomnessExtraction.IndependentBerryEsseen
 import Mathlib.Probability.CDF
 import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
-# The Berry--Esseen input
+# The finite-product Berry–Esseen bound
 
-Mathlib does not currently contain the independent, non-identically
-distributed Berry--Esseen inequality used by the paper.  Since every random
-variable to which the paper applies it has finite support, Fact 12 is stated
-below in its exact finite-product specialization.  Downstream declarations
-take a proof of this proposition as an explicit argument; no axiom is added.
+Fact 12 follows from the independent-sum theorem in `IndependentBerryEsseen`.
+The product measure realizes the finite input laws. Applying the same bound
+to the negated summands gives the closed upper tail used for conditional
+surprisal, including any probability mass at the threshold.
 -/
 
 open Filter MeasureTheory ProbabilityTheory Set
@@ -231,29 +231,122 @@ noncomputable def finiteProductEventProbability
     (p : ∀ i, FinProb (A i)) (E : Set (∀ i, A i)) : ℝ :=
   ∑ ω ∈ Finset.univ.filter (fun ω ↦ ω ∈ E), ∏ i, p i (ω i)
 
-/-- **Fact 12 (Berry--Esseen).**  This is the equivalent upper-tail form of
-equation (67) for independent finite-valued summands.  Independence is
-represented by the product mass in `finiteProductEventProbability`; the
-summands need not be identically distributed. -/
-def paperFact12 : Prop :=
-  ∃ CBE : ℝ, 0 ≤ CBE ∧
-    ∀ (n : ℕ) (A : Fin n → Type u) [∀ i, Fintype (A i)]
-      (p : ∀ i, FinProb (A i)) (W : ∀ i, A i → ℝ),
-      (∀ i, (p i).expect (W i) = 0) →
-      let B2 := ∑ i, (p i).expect (fun ω ↦ (W i ω) ^ 2)
-      0 < B2 →
-      ∀ t : ℝ,
-        |finiteProductEventProbability A p
-            {ω | -(t : ℝ) ≤ (∑ i, W i (ω i)) / Real.sqrt B2} -
-              gaussianCDF t| ≤
-          CBE * (∑ i, (p i).expect (fun ω ↦ |W i ω| ^ 3)) /
-            (Real.sqrt B2) ^ 3
+private theorem product_event_eq {n : ℕ} (A : Fin n → Type u)
+    [∀ i, Fintype (A i)] [∀ i, MeasurableSpace (A i)]
+    [∀ i, MeasurableSingletonClass (A i)] (p : ∀ i, FinProb (A i))
+    (E : Set (∀ i, A i)) :
+    finiteProductEventProbability A p E =
+      (Measure.pi (fun i ↦ (p i).toPMF.toMeasure)).real E := by
+  let s := Finset.univ.filter (fun ω ↦ ω ∈ E)
+  have hE : (⋃ ω ∈ s, ({ω} : Set (∀ i, A i))) = E := by
+    ext
+    simp [s]
+  have hd : (s : Set (∀ i, A i)).PairwiseDisjoint (fun ω ↦ ({ω} : Set (∀ i, A i))) := by
+    intro a _ b _ hab
+    exact disjoint_singleton.mpr hab
+  conv_rhs => rw [← hE, measureReal_biUnion_finset hd (fun _ _ ↦ measurableSet_singleton _)]
+  refine Finset.sum_congr rfl fun ω _ ↦ ?_
+  rw [Measure.real, Measure.pi_singleton, ENNReal.toReal_prod]
+  exact Finset.prod_congr rfl fun i _ ↦ by
+    rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
+      FinProb.toPMF_apply_toReal]
 
-noncomputable def berryEsseenConstant (hBE : paperFact12.{u}) : ℝ :=
-  Classical.choose hBE
+private theorem product_integral_eval {n : ℕ} {A : Fin n → Type u}
+    [∀ i, Fintype (A i)] [∀ i, MeasurableSpace (A i)]
+    [∀ i, MeasurableSingletonClass (A i)] (p : ∀ i, FinProb (A i))
+    (i : Fin n) (g : A i → ℝ) :
+    (∫ ω, g (ω i) ∂(Measure.pi (fun i ↦ (p i).toPMF.toMeasure))) =
+      (p i).expect g := by
+  have hm := measurePreserving_eval (fun j ↦ (p j).toPMF.toMeasure) i
+  rw [← integral_map hm.measurable.aemeasurable (measurable_of_finite g).aestronglyMeasurable,
+    hm.map_eq]
+  exact (p i).integral_toProbabilityMeasure g
 
-theorem berryEsseenConstant_nonneg (hBE : paperFact12.{u}) :
-    0 ≤ berryEsseenConstant hBE := (Classical.choose_spec hBE).1
+/-- A universal constant valid for independent, non-identically distributed summands. -/
+noncomputable def berryEsseenConstant : ℝ := 42
+
+theorem berryEsseenConstant_nonneg : 0 ≤ berryEsseenConstant := by
+  norm_num [berryEsseenConstant]
+
+/-- **Fact 12 (Berry–Esseen).** Equation (98) for finite product laws.
+The bound is uniform in `t` and uses the explicit universal constant 42. -/
+theorem paperFact12
+    (n : ℕ) (A : Fin n → Type u) [∀ i, Fintype (A i)]
+    (p : ∀ i, FinProb (A i)) (W : ∀ i, A i → ℝ)
+    (hW : ∀ i, (p i).expect (W i) = 0) :
+    let B2 := ∑ i, (p i).expect (fun ω ↦ (W i ω) ^ 2)
+    0 < B2 → ∀ t : ℝ,
+      |finiteProductEventProbability A p
+          {ω | (∑ i, W i (ω i)) / Real.sqrt B2 ≤ t} - gaussianCDF t| ≤
+        berryEsseenConstant * (∑ i, (p i).expect (fun ω ↦ |W i ω| ^ 3)) /
+          (Real.sqrt B2) ^ 3 := by
+  intro B2 hB2 t
+  let : ∀ i, MeasurableSpace (A i) := fun _ ↦ ⊤
+  have : ∀ i, MeasurableSingletonClass (A i) := fun _ ↦ ⟨fun _ ↦ trivial⟩
+  let μ := fun i ↦ (p i).toPMF.toMeasure
+  let P := Measure.pi μ
+  let σ := Real.sqrt B2
+  have hσ : 0 < σ := Real.sqrt_pos.mpr hB2
+  let X : ∀ i, A i → ℝ := fun i a ↦ W i a / σ
+  let ξ : Fin n → (∀ i, A i) → ℝ := fun i ω ↦ X i (ω i)
+  have hm : ∀ i, Measurable (ξ i) := fun i ↦ measurable_of_finite _
+  have hi : iIndepFun ξ P := iIndepFun_pi (X := X) (μ := μ)
+    (fun i ↦ (measurable_of_finite (X i)).aemeasurable)
+  have hmem (i : Fin n) : MemLp (ξ i) 3 P := by
+    obtain ⟨C, hC⟩ := (Set.finite_range (fun ω ↦ ‖ξ i ω‖)).bddAbove
+    exact MemLp.of_bound (hm i).aestronglyMeasurable C
+      (Filter.Eventually.of_forall fun ω ↦ hC (Set.mem_range_self ω))
+  have hmean (i : Fin n) : ∫ ω, ξ i ω ∂P = 0 := by
+    rw [show (∫ ω, ξ i ω ∂P) = (p i).expect (X i) from product_integral_eval p i (X i)]
+    simp only [FinProb.expect, X, ← mul_div_assoc,
+      ← Finset.sum_div]
+    change (p i).expect (W i) / σ = 0
+    rw [hW, zero_div]
+  have hvar : (∑ i, ∫ ω, (ξ i ω)^2 ∂P) = 1 := by
+    calc
+      _ = (∑ i, (p i).expect (fun a ↦ (W i a)^2)) / σ^2 := by
+        rw [Finset.sum_div]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [show (∫ ω, (ξ i ω)^2 ∂P) = (p i).expect (fun a ↦ (X i a)^2)
+          from product_integral_eval p i (fun a ↦ (X i a)^2)]
+        simp only [FinProb.expect, X, div_pow, mul_div_assoc, Finset.sum_div]
+      _ = 1 := by
+        change B2 / (Real.sqrt B2)^2 = 1
+        rw [Real.sq_sqrt hB2.le, div_self hB2.ne']
+  let γ := (∑ i, (p i).expect (fun a ↦ |W i a|^3)) / σ^3
+  have hγ : 0 ≤ γ := div_nonneg (Finset.sum_nonneg fun i _ ↦
+    (p i).expect_nonneg fun _ ↦ pow_nonneg (abs_nonneg _) _) (pow_nonneg hσ.le _)
+  have hthird : (∑ i, ∫ ω, |ξ i ω|^3 ∂P) = γ := by
+    unfold γ
+    rw [Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [show (∫ ω, |ξ i ω|^3 ∂P) = (p i).expect (fun a ↦ |X i a|^3)
+      from product_integral_eval p i (fun a ↦ |X i a|^3)]
+    simp only [FinProb.expect, X, abs_div, abs_of_pos hσ, div_pow,
+      mul_div_assoc, Finset.sum_div]
+  have h := BerryEsseen.berry_esseen_finsetSum_gaussian hm hi (s := Finset.univ)
+    (fun i _ ↦ hmem i) (fun i _ ↦ hmean i) hvar hγ hthird.le t
+  simp only [ξ, X, ← Finset.sum_div] at h
+  rw [product_event_eq, gaussianCDF, cdf_eq_real, mul_div_assoc]
+  exact h
+
+/-- Applying (98) to `-W` gives the non-strict upper tail without a
+continuity assumption on the sum. -/
+theorem finiteProduct_berryEsseen_upperTail
+    (n : ℕ) (A : Fin n → Type u) [∀ i, Fintype (A i)]
+    (p : ∀ i, FinProb (A i)) (W : ∀ i, A i → ℝ)
+    (hW : ∀ i, (p i).expect (W i) = 0) :
+    let B2 := ∑ i, (p i).expect (fun ω ↦ (W i ω) ^ 2)
+    0 < B2 → ∀ t : ℝ,
+      |finiteProductEventProbability A p
+          {ω | -t ≤ (∑ i, W i (ω i)) / Real.sqrt B2} - gaussianCDF t| ≤
+        berryEsseenConstant * (∑ i, (p i).expect (fun ω ↦ |W i ω| ^ 3)) /
+          (Real.sqrt B2) ^ 3 := by
+  have hneg (i : Fin n) : (p i).expect (fun a ↦ -W i a) = 0 := by
+    simp only [FinProb.expect, mul_neg, Finset.sum_neg_distrib]
+    exact neg_eq_zero.mpr (hW i)
+  simpa only [neg_sq, abs_neg, Finset.sum_neg_distrib, neg_div, neg_le] using
+    paperFact12 n A p (fun i a ↦ -W i a) hneg
 
 theorem iid_event_eq_finiteProductEventProbability
     {A : Type*} [Fintype A] (p : FinProb A) (n : ℕ)
@@ -265,19 +358,19 @@ theorem iid_event_eq_finiteProductEventProbability
 
 /-- The finite i.i.d. specialization of Fact 12. -/
 theorem iid_berryEsseen
-    (hBE : paperFact12.{u}) {A : Type u} [Fintype A]
+    {A : Type u} [Fintype A]
     (p : FinProb A) (W : A → ℝ) (hW : p.expect W = 0)
     (n : ℕ) (hn : 0 < n)
     (hvar : 0 < p.expect (fun a ↦ (W a) ^ 2)) (t : ℝ) :
     |(p.iid n).event
         {ω | -(t : ℝ) ≤ (∑ i, W (ω i)) /
           Real.sqrt ((n : ℝ) * p.expect (fun a ↦ (W a) ^ 2))} - gaussianCDF t| ≤
-      berryEsseenConstant hBE *
+      berryEsseenConstant *
         ((n : ℝ) * p.expect (fun a ↦ |W a| ^ 3)) /
           (Real.sqrt ((n : ℝ) * p.expect (fun a ↦ (W a) ^ 2))) ^ 3 := by
   have hB2 : 0 < (n : ℝ) * p.expect (fun a ↦ (W a) ^ 2) :=
     mul_pos (by exact_mod_cast hn) hvar
-  have hraw := (Classical.choose_spec hBE).2 n (fun _ : Fin n ↦ A)
+  have hraw := finiteProduct_berryEsseen_upperTail n (fun _ : Fin n ↦ A)
     (fun _ ↦ p) (fun _ ↦ W) (fun _ ↦ hW)
   dsimp only at hraw
   have hineq := hraw (by simpa using hB2) t
@@ -288,10 +381,10 @@ theorem iid_berryEsseen
 /-- The `O(n⁻¹/²)` expression occurring in finite i.i.d. applications of
 Fact 12 tends to zero. -/
 theorem berryEsseen_iid_rate_tendsto_zero
-    (hBE : paperFact12.{u}) (ρ v : ℝ) (hv : 0 < v) :
-    Tendsto (fun n : ℕ ↦ berryEsseenConstant hBE * ((n : ℝ) * ρ) /
+    (ρ v : ℝ) (hv : 0 < v) :
+    Tendsto (fun n : ℕ ↦ berryEsseenConstant * ((n : ℝ) * ρ) /
       (Real.sqrt ((n : ℝ) * v)) ^ 3) atTop (𝓝 0) := by
-  let K := berryEsseenConstant hBE * ρ / (Real.sqrt v) ^ 3
+  let K := berryEsseenConstant * ρ / (Real.sqrt v) ^ 3
   have hsqrt : Tendsto (fun n : ℕ ↦ Real.sqrt (n : ℝ)) atTop atTop :=
     Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
   have hinv : Tendsto (fun n : ℕ ↦ (Real.sqrt (n : ℝ))⁻¹) atTop (𝓝 0) :=

@@ -4,8 +4,9 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 /-!
 # Regularity of the Gaussian profile
 
-This file formalizes Lemma 19 of the paper.  In particular, the endpoint
-`r = 1` is proved to be the dominated-convergence limit from below.
+This file formalizes Lemma 19 of the paper. Convexity gives uniqueness
+at every interior leakage level even if the generator is flat at zero
+leakage. The endpoint `r = 1` is the dominated-convergence limit from below.
 -/
 
 open Filter MeasureTheory ProbabilityTheory Set
@@ -348,23 +349,112 @@ theorem gaussianProfile_tendsto_ratio_one (f : AdmissibleGenerator) (x : ℝ) :
   have hrne : r ≠ 1 := ne_of_lt hr
   simp [gaussianProfile, hrne, μ, standardGaussian]
 
-/-- **Lemma 19 (profile regularity).**  This single declaration records all
-assertions of the paper lemma, including strictness under its additional
-hypothesis and the continuous `r=1` extension. -/
+/-- A flat segment of the generator on `[0,1]` can only occur at level zero.
+Indeed the secant from `u` to `1` has slope at least that from `u` to `v`. -/
+private theorem generator_zero_of_equal (f : AdmissibleGenerator) {u v : ℝ}
+    (hu : 0 ≤ u) (huv : u < v) (hv : v ≤ 1) (heq : f u = f v) : f u = 0 := by
+  have hu1 := huv.trans_le hv
+  have hs := f.convexOn_nonneg.secant_mono hu (hu.trans huv.le)
+    (zero_le_one : (0 : ℝ) ≤ 1) huv.ne' hu1.ne' hv
+  rw [← heq, sub_self, zero_div, f.map_one] at hs
+  have hle := (le_div_iff₀ (sub_pos.mpr hu1)).mp hs
+  exact le_antisymm (by linarith) (f.nonneg_of_mem_unit hu hu1.le)
+
+/-- The generator takes every interior leakage level exactly once on `[0,1]`. -/
+theorem exists_unique_generator_level (f : AdmissibleGenerator) {δ : ℝ}
+    (hδ0 : 0 < δ) (hδf : δ < f 0) :
+    ∃! u : ℝ, u ∈ Set.Icc (0 : ℝ) 1 ∧ f u = δ := by
+  have hmem : δ ∈ Set.Icc (f 1) (f 0) := ⟨by simpa using hδ0.le, hδf.le⟩
+  obtain ⟨u, hu, hfu⟩ :=
+    intermediate_value_Icc' zero_le_one f.continuous.continuousOn hmem
+  refine ⟨u, ⟨hu, hfu⟩, ?_⟩
+  rintro v ⟨hv, hfv⟩
+  rcases lt_trichotomy v u with hlt | heq | hgt
+  · have h := generator_zero_of_equal f hv.1 hlt hu.2 (hfv.trans hfu.symm)
+    exact (hδ0.ne (h.symm.trans hfv)).elim
+  · exact heq
+  · have h := generator_zero_of_equal f hu.1 hgt hv.2 (hfu.trans hfv.symm)
+    exact (hδ0.ne (h.symm.trans hfu)).elim
+
+/-- The inverse used in Corollary 2 lies in the open unit interval. -/
+theorem exists_unique_generator_level_open (f : AdmissibleGenerator) {δ : ℝ}
+    (hδ0 : 0 < δ) (hδf : δ < f 0) :
+    ∃! u : ℝ, u ∈ Set.Ioo (0 : ℝ) 1 ∧ f u = δ := by
+  obtain ⟨u, ⟨hu, hfu⟩, huniq⟩ := exists_unique_generator_level f hδ0 hδf
+  have hu0 : 0 < u := hu.1.lt_of_ne fun h ↦ hδf.ne (hfu.symm.trans (congrArg f h.symm))
+  have hu1 : u < 1 := hu.2.lt_of_ne fun h ↦
+    hδ0.ne (((congrArg f h).trans f.map_one).symm.trans hfu)
+  refine ⟨u, ⟨⟨hu0, hu1⟩, hfu⟩, ?_⟩
+  exact fun v hv ↦ huniq v ⟨Set.Ioo_subset_Icc_self hv.1, hv.2⟩
+
+/-- If two profile values agree, the ordered integrands are equal almost
+surely. Strict increase of the transition then forces zero leakage. -/
+private theorem gaussianProfile_zero_of_equal (f : AdmissibleGenerator)
+    {r x y : ℝ} (hr : r ≤ 1) (hxy : x < y)
+    (heq : gaussianProfile f r x = gaussianProfile f r y) :
+    gaussianProfile f r x = 0 := by
+  rcases hr.eq_or_lt with rfl | hr
+  · rw [gaussianProfile_one, gaussianProfile_one] at heq
+    have hf0 : f 0 = 0 := by
+      by_contra h
+      exact (sub_lt_sub_left (strictMono_gaussianCDF hxy) 1).ne'
+        (mul_left_cancel₀ h heq)
+    simp [hf0]
+  · have hlt (G : ℝ) : gaussianTransition r x G < gaussianTransition r y G := by
+      apply strictMono_gaussianCDF
+      exact div_lt_div_of_pos_right (add_lt_add_left hxy _)
+        (Real.sqrt_pos.2 (sub_pos.mpr hr))
+    rw [gaussianProfile, if_neg hr.ne, gaussianProfile, if_neg hr.ne] at heq
+    have hae := (integral_eq_iff_of_ae_le (profileIntegrand_integrable f r y)
+      (profileIntegrand_integrable f r x) (Eventually.of_forall fun G ↦
+        f.antitoneOn_nonneg (gaussianCDF_mem_unit _).1
+          (gaussianCDF_mem_unit _).1 (hlt G).le)).mp heq.symm
+    rw [gaussianProfile, if_neg hr.ne]
+    apply (integral_eq_zero_iff_of_nonneg (fun G ↦ (profileIntegrand_bounds f r x G).1)
+      (profileIntegrand_integrable f r x)).2
+    filter_upwards [hae] with G hG
+    exact generator_zero_of_equal f (gaussianCDF_mem_unit _).1 (hlt G)
+      (gaussianCDF_mem_unit _).2 hG.symm
+
+/-- Every interior level has a unique inverse even without global strictness. -/
+theorem exists_unique_gaussianProfile_level
+    (f : AdmissibleGenerator) {r δ : ℝ}
+    (hr : r ∈ Set.Icc (0 : ℝ) 1)
+    (hδ0 : 0 < δ) (hδf : δ < f 0) :
+    ∃! x : ℝ, gaussianProfile f r x = δ := by
+  obtain ⟨x, hx⟩ := mem_range_of_exists_le_of_exists_ge
+    (continuous_gaussianProfile f hr.1 hr.2)
+    ((gaussianProfile_tendsto_atTop f hr.1 hr.2).eventually_le_const hδ0).exists
+    ((gaussianProfile_tendsto_atBot f hr.1 hr.2).eventually_const_le hδf).exists
+  refine ⟨x, hx, ?_⟩
+  intro y hy
+  rcases lt_trichotomy y x with hlt | heq | hgt
+  · have h := gaussianProfile_zero_of_equal f hr.2 hlt (hy.trans hx.symm)
+    exact (hδ0.ne (h.symm.trans hy)).elim
+  · exact heq
+  · have h := gaussianProfile_zero_of_equal f hr.2 hgt (hx.trans hy.symm)
+    exact (hδ0.ne (h.symm.trans hx)).elim
+
+/-- **Lemma 19 (profile regularity).** Both the generator and the profile
+take every level in `(0,f(0))` exactly once. The profile at `r = 1` is
+the continuous extension from below. -/
 theorem paperLemma19 (f : AdmissibleGenerator) {r : ℝ}
     (hr : r ∈ Set.Icc (0 : ℝ) 1) :
     Continuous (gaussianProfile f r) ∧
       Antitone (gaussianProfile f r) ∧
       Tendsto (gaussianProfile f r) atBot (nhds (f 0)) ∧
       Tendsto (gaussianProfile f r) atTop (nhds 0) ∧
-      (StrictAntiOn f (Set.Ioo 0 1) → StrictAnti (gaussianProfile f r)) ∧
+      (∀ δ ∈ Set.Ioo (0 : ℝ) (f 0),
+        (∃! u : ℝ, u ∈ Set.Icc (0 : ℝ) 1 ∧ f u = δ) ∧
+        (∃! x : ℝ, gaussianProfile f r x = δ)) ∧
       ∀ x, Tendsto (fun s ↦ gaussianProfile f s x)
         (nhdsWithin 1 (Set.Iio 1)) (nhds (gaussianProfile f 1 x)) := by
   exact ⟨continuous_gaussianProfile f hr.1 hr.2,
     antitone_gaussianProfile f hr.1 hr.2,
     gaussianProfile_tendsto_atBot f hr.1 hr.2,
     gaussianProfile_tendsto_atTop f hr.1 hr.2,
-    fun hf ↦ strictAnti_gaussianProfile f hr.1 hr.2 hf,
+    fun _ hδ ↦ ⟨exists_unique_generator_level f hδ.1 hδ.2,
+      exists_unique_gaussianProfile_level f hr hδ.1 hδ.2⟩,
     gaussianProfile_tendsto_ratio_one f⟩
 
 end RandomnessExtraction

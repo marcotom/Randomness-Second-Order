@@ -194,7 +194,7 @@ theorem gaussianProfileIntegrand_bounded (f : AdmissibleGenerator)
 Proposition 17. -/
 theorem conditionalTailExpectation_tendsto_varianceProfile
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV₂ : 0 < variance₂ P) (x : ℝ) :
     Tendsto (fun n ↦ (P.marginal.iid n).expect
@@ -204,7 +204,7 @@ theorem conditionalTailExpectation_tendsto_varianceProfile
   let U : ∀ n, (Fin n → Y) → ℝ := fun _ y ↦ conditionalTail P y x
   let W : ∀ n, (Fin n → Y) → ℝ := fun _ y ↦
     gaussianCDF (limitingGaussianArgument P y x)
-  have hlemma := paperLemma13 hBE P hpY hV₂ x
+  have hlemma := paperLemma13 P hpY hV₂ x
   have hclamp := tendstoInProbabilityZero_uniformContinuous_sub law U W
     (clampedGenerator f) hlemma.1 (uniformContinuous_clampedGenerator f)
   have hdiff := expect_difference_tendsto_zero_of_inProbability
@@ -333,14 +333,14 @@ theorem abs_expect_le_expect_abs {A : Type*} [Fintype A]
 the nonlinear conditional-tail expectation. -/
 theorem fixedCappedAverage_tendsto_varianceProfile
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV₂ : 0 < variance₂ P) (x : ℝ) :
     Tendsto (fun n ↦ endpointCappedAverage f P n x) atTop
       (nhds (varianceGaussianProfile f (variance₁ P) (variance₂ P) x)) := by
   have htail := conditionalTailExpectation_tendsto_varianceProfile
-    hBE f P hpY hV₂ x
-  have herr := (paperLemma14 hBE f P hpY hV₂ x
+    f P hpY hV₂ x
+  have herr := (paperLemma14 f P hpY hV₂ x
     (K := 1) zero_lt_one).2
   have hbound : ∀ n,
       |endpointCappedAverage f P n x -
@@ -371,12 +371,12 @@ theorem fixedCappedAverage_tendsto_varianceProfile
 
 theorem fixedCappedAverage_tendsto_gaussianProfile
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV₂ : 0 < variance₂ P) (x : ℝ) :
     Tendsto (fun n ↦ endpointCappedAverage f P n x) atTop
       (nhds (gaussianProfile f (variance₁ P / totalVariance P) x)) := by
-  have h := fixedCappedAverage_tendsto_varianceProfile hBE f P hpY hV₂ x
+  have h := fixedCappedAverage_tendsto_varianceProfile f P hpY hV₂ x
   have heq := varianceGaussianProfile_eq_gaussianProfile f
     (variance₁_nonneg P) hV₂ x
   rw [← totalVariance] at heq
@@ -450,7 +450,7 @@ theorem shiftedParameter_tendsto
 
 theorem shiftedTailExpectation_tendsto_varianceProfile
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV₂ : 0 < variance₂ P) (x : ℝ) (tau : ℕ → ℝ)
     (htau : AdmissibleShift tau) :
@@ -482,9 +482,9 @@ theorem shiftedTailExpectation_tendsto_varianceProfile
     rw [Real.dist_eq]
     simpa [abs_of_nonneg hδ.le] using hδη
   have hleft := conditionalTailExpectation_tendsto_varianceProfile
-    hBE f P hpY hV₂ (x - δ)
+    f P hpY hV₂ (x - δ)
   have hright := conditionalTailExpectation_tendsto_varianceProfile
-    hBE f P hpY hV₂ (x + δ)
+    f P hpY hV₂ (x + δ)
   have hparamEv : ∀ᶠ n in atTop,
       shiftedThresholdParameter P n x (tau n) ∈ Set.Icc (x - δ) (x + δ) := by
     have hnear := hparam.eventually (Metric.ball_mem_nhds x hδ)
@@ -530,7 +530,7 @@ quantity and every admissibly shifted conditional-tail expectation converge
 to the same profile. -/
 theorem paperProposition17
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (hV : 0 < totalVariance P) (x : ℝ) :
     Tendsto (fun n ↦ endpointCappedAverage f P n x) atTop
@@ -546,16 +546,16 @@ theorem paperProposition17
       exact div_self hV.ne'
     have hend : gaussianProfile f (variance₁ P / totalVariance P) x =
         f 0 * (1 - gaussianCDF x) := by simp [gaussianProfile, hratio]
-    have h16 := paperLemma16 hBE f P hpY hV₂zero hV x
+    have h16 := paperLemma16 f P hpY hV₂zero hV x
     rw [hend]
     exact ⟨h16.2.1, h16.2.2⟩
   · have hV₂ : 0 < variance₂ P :=
       lt_of_le_of_ne (variance₂_nonneg P) (Ne.symm hV₂zero)
     constructor
-    · exact fixedCappedAverage_tendsto_gaussianProfile hBE f P hpY hV₂ x
+    · exact fixedCappedAverage_tendsto_gaussianProfile f P hpY hV₂ x
     · intro tau htau
       have hlim := shiftedTailExpectation_tendsto_varianceProfile
-        hBE f P hpY hV₂ x tau htau
+        f P hpY hV₂ x tau htau
       have heq := varianceGaussianProfile_eq_gaussianProfile f
         (variance₁_nonneg P) hV₂ x
       rw [← totalVariance] at heq

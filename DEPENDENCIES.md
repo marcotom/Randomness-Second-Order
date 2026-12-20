@@ -1,7 +1,7 @@
 # Dependency graphs
 
 Arrows point from a prerequisite to a statement that uses it. Unnumbered
-technical lemmas are expanded in the second and third graphs.
+technical lemmas are expanded in the graphs below.
 
 ## Numbered paper statements
 
@@ -35,10 +35,10 @@ flowchart TD
   C2 --> C4
 ```
 
-Lemmas 5, 9, 10, 15, and 19 are proved directly from definitions and
-mathlib. The graph records logical use, not merely module imports.
+Lemmas 5, 9, 10, 15, and 19 follow directly from definitions and
+Mathlib. The last graph expands the proof of Fact 12.
 
-## Theorem 1: internal proof structure
+## Proof of Theorem 1
 
 ```mermaid
 flowchart TD
@@ -46,14 +46,14 @@ flowchart TD
   Hash[Definition 6 + Lemmas 7 and 8]
   Cap[Lemma 5 + water filling]
   CLT[Fact 12 + Lemmas 11--16]
-  Fixed[Proposition 17: fixed profile]
-  Opt[Proposition 18: optimized profile]
+  Fixed[Proposition 17, fixed profile]
+  Opt[Proposition 18, optimized profile]
   UH[explicit all-functions two-universal family]
   Rate[moving-rate asymptotics]
   FFamily[fixedFamilyOperationalLimits]
   OFamily[optimizedFamilyOperationalLimits]
-  FMain[fixedOperationalLimits: canonical wrapper]
-  OMain[optimizedOperationalLimits: canonical wrapper]
+  FMain[fixedOperationalLimits]
+  OMain[optimizedOperationalLimits]
   T1[paperTheorem1]
 
   Finite --> Hash
@@ -80,10 +80,8 @@ flowchart TD
 ```
 
 The constructed all-functions family witnesses the operational infima.
-The achievability clause itself is stronger: it quantifies over every
-sequence of two-universal families.  The converse clause separately
-quantifies over every sequence of seeded families, without a universality
-assumption.
+Achievability holds for every sequence of two-universal families.
+The converse holds for every sequence of seeded families.
 
 ## Fixed-error inversions and specializations
 
@@ -94,7 +92,7 @@ flowchart TD
   Mono[monotonicity in output length]
   Ent[V > 0 implies H > 0]
   Round[roundedBitLength_rate]
-  Reg[Lemma 19 + unique profile inverse]
+  Reg[Lemma 19, uniqueness at positive interior levels]
   T1[Theorem 1]
   Inv[leakageLength_inversion]
   C2[Corollary 2]
@@ -110,6 +108,7 @@ flowchart TD
   Ent --> Round --> Inv
   Reg --> Inv
   T1 --> Inv --> C2
+  C2 --> First[Optimal first-order rate]
   Pow --> NativeR --> C3
   C2 --> C3
   Conv --> TV --> C4
@@ -117,28 +116,35 @@ flowchart TD
   C2 --> C4
 ```
 
-The maximum extractable length is an extended-natural supremum in
-`WithTop ℕ`, so an unbounded feasible set is represented by `+∞` rather
-than by an arbitrary natural default.  A strict upper leakage bracket proves
-the i.i.d. feasible set bounded eventually; `Nat.sSup_mem` then supplies its
-actual finite maximum.  This formally resolves the infinite case, integer
-rounding, and uniformity in the manuscript's inversion argument.
+The maximum extractable length is a supremum in `WithTop ℕ`, with `+∞`
+for an unbounded feasible set. Uniqueness at the chosen level gives the
+strict inequalities in (188)–(189). The upper comparison length eventually
+bounds all feasible lengths, and `Nat.sSup_mem` gives their finite maximum.
+The proof uses Theorem 1 at two fixed offsets as in (186)–(190).
 
-## Conditional boundary
+## Proof of Fact 12
 
 ```mermaid
-flowchart LR
-  BE[proof of paperFact12] --> L13[Lemma 13]
-  BE --> L14[Lemma 14]
-  BE --> L16[Lemma 16]
-  BE --> P17[Proposition 17]
-  BE --> P18[Proposition 18]
-  P17 --> T1[Theorem 1]
-  P18 --> T1
-  T1 --> C2[Corollary 2]
-  T1 --> C3[Corollary 3]
-  T1 --> C4[Corollary 4]
+flowchart TD
+  Stein[Normal Stein equation] --> BE[Independent finite sums, constant 42]
+  Conc[Concentration inequality] --> BE
+  Product[Finite product measures and coordinate independence] --> F12[Fact 12, equation 98]
+  BE --> F12
+  F12 --> Upper[Closed upper tail by negation]
+  Upper --> Cond[Conditional Berry–Esseen estimate]
+  Upper --> IID[Identically distributed specialization]
+  Cond --> L13[Lemma 13]
+  Cond --> L14[Lemma 14]
+  IID --> L13
+  IID --> L16[Lemma 16]
+  IID --> P18[Proposition 18]
 ```
 
-Supplying a proof of `paperFact12` makes all headline results unconditional.
-No other paper fact or added hypothesis is used.
+[`IndependentBerryEsseen.lean`](RandomnessExtraction/IndependentBerryEsseen.lean)
+proves the bound for independent summands with total variance one.
+[`FiniteMeasure.lean`](RandomnessExtraction/FiniteMeasure.lean) identifies
+finite expectations with integrals. In
+[`BerryEsseen.lean`](RandomnessExtraction/BerryEsseen.lean), the coordinate
+variables on the product space are divided by the square root of their total
+variance. Their third absolute moments then sum to the ratio in (98).
+The proof applies at every real threshold, including atoms of the finite law.

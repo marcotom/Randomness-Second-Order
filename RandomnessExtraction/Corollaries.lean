@@ -13,7 +13,7 @@ open ConditionalLimit OneShot
 
 set_option maxHeartbeats 800000
 
-/-- The inverse of the Gaussian Rényi overlap profile from equation (19). -/
+/-- The inverse of the Gaussian Rényi overlap profile from equation (29). -/
 noncomputable def gaussianRenyiOverlapInverse
     (α : ℝ) (hα0 : 0 < α) (hα1 : α < 1) (r u : ℝ) : ℝ :=
   gaussianProfileInverse (powerGenerator α hα0 hα1) r
@@ -35,8 +35,7 @@ theorem gaussianRenyiOverlapInverse_spec
     rw [div_eq_mul_inv]
     apply mul_lt_of_lt_one_left (inv_pos.mpr hden)
     linarith
-  have hlevel := gaussianProfileInverse_spec f hr
-    (powerGenerator_strictAntiOn α hα0 hα1) hd0 hdf
+  have hlevel := gaussianProfileInverse_spec f hr hd0 hdf
   change 1 - (1 - α) * gaussianProfile f r
     (gaussianProfileInverse f r d) = u
   rw [hlevel]
@@ -145,7 +144,7 @@ fixed-error output-length expansions.  The last two state achievability by
 every two-universal family and the converse for every seeded family. -/
 theorem paperCorollary3
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y)
     (α : ℝ) (hα0 : 0 < α) (hα1 : α < 1)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L δ : ℝ)
@@ -173,8 +172,7 @@ theorem paperCorollary3
           (blockSource P n)).untopD 0 : ℕ) : ℝ) -
         n * entropy P) / Real.sqrt n) atTop
       (nhds (-Real.sqrt (totalVariance P) *
-        gaussianRenyiOverlapInverse α hα0 hα1 0
-          ((2 : ℝ) ^ (-(1 - α) * δ)))) ∧
+        gaussianQuantile ((2 : ℝ) ^ (-(1 - α) * δ / α)))) ∧
     (∀ (N : ℕ → ℕ)
       (H : ∀ n, SeededHash (Fin n → X) (Fin (N n)) (M n)),
       (∀ n, SeededHash.paperDefinition6 (H n)) →
@@ -200,7 +198,7 @@ theorem paperCorollary3
         -(α / (1 - α)) * Real.logb 2
             (gaussianCDF (-L / Real.sqrt (totalVariance P))) - ε ≤
           optimizedRenyiLeakage α (blockSource P n) (H n) (hM n))) := by
-  have hleak := paperCorollary3_leakage hBE P hpY α hα0 hα1 M hM L hV hRate
+  have hleak := paperCorollary3_leakage P hpY α hα0 hα1 M hM L hV hRate
   let u := (2 : ℝ) ^ (-(1 - α) * δ)
   have hu0 : 0 < u := Real.rpow_pos_of_pos (by norm_num) _
   have hexp : -(1 - α) * δ < 0 := mul_neg_of_neg_of_pos
@@ -212,42 +210,24 @@ theorem paperCorollary3
   have hd0 : 0 < d := div_pos (sub_pos.mpr hu1) (sub_pos.mpr hα1)
   have hdf : d < (powerGenerator α hα0 hα1) 0 := by
     rw [powerGenerator_zero]
-    dsimp [d, renyiFBudget]
-    rw [div_eq_mul_inv]
-    apply mul_lt_of_lt_one_left (inv_pos.mpr (sub_pos.mpr hα1))
-    change 1 - u < 1
-    linarith
-  have hlen := paperCorollary2 hBE (powerGenerator α hα0 hα1)
-    (powerGenerator_strictAntiOn α hα0 hα1) P hpY d hd0 hdf hV
+    exact renyiFBudget_lt_endpoint α hα1 δ hδ
+  have hlen := paperCorollary2 (powerGenerator α hα0 hα1) P hpY d hd0 hdf hV
   refine ⟨hleak.1, hleak.2.1, ?_, ?_, hleak.2.2.1, hleak.2.2.2⟩
   · simpa [fixedRenyiLeakageLength_eq_fLength α hα0 hα1 δ hδ,
       gaussianRenyiOverlapInverse,
       d, u, renyiFBudget] using hlen.1
-  · simpa [optimizedRenyiLeakageLength_eq_fLength α hα0 hα1 δ hδ,
-      gaussianRenyiOverlapInverse,
-      d, u, renyiFBudget] using hlen.2
-
-/-- Standard Gaussian quantile, introduced globally through the unique
-level-set point of the strictly increasing Gaussian CDF. -/
-noncomputable def gaussianQuantile (u : ℝ) : ℝ :=
-  gaussianProfileInverse totalVariationGenerator 0 (1 - u)
-
-theorem gaussianQuantile_spec {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
-    gaussianCDF (gaussianQuantile u) = u := by
-  have hlevel := gaussianProfileInverse_spec totalVariationGenerator
-    (r := 0) (δ := 1 - u) (by constructor <;> norm_num)
-    (by
-      intro a ha b hb hab
-      rw [totalVariationGenerator_of_mem_unit ⟨ha.1.le, ha.2.le⟩,
-        totalVariationGenerator_of_mem_unit ⟨hb.1.le, hb.2.le⟩]
-      linarith)
-    (sub_pos.mpr hu1) (by
-      rw [show totalVariationGenerator 0 = 1 by norm_num [totalVariationGenerator]]
-      linarith)
-  rw [gaussianProfile_zero, totalVariationGenerator_of_mem_unit
-    (gaussianCDF_mem_unit _)] at hlevel
-  unfold gaussianQuantile
-  linarith
+  · -- Equation (34) evaluates the inverse of the power generator explicitly.
+    have hinv : generatorInverse (powerGenerator α hα0 hα1) d =
+        (2 : ℝ) ^ (-(1 - α) * δ / α) := by
+      apply (exists_unique_generator_level_open _ hd0 hdf).unique
+        (generatorInverse_spec _ hd0 hdf)
+      constructor
+      · exact ⟨Real.rpow_pos_of_pos (by norm_num) _,
+          Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (div_neg_of_neg_of_pos hexp hα0)⟩
+      · rw [powerGenerator_apply, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2),
+          div_mul_cancel₀ _ hα0.ne']
+        rfl
+    simpa only [optimizedRenyiLeakageLength_eq_fLength α hα0 hα1 δ hδ, hinv] using hlen.2
 
 theorem gaussianQuantile_one_sub {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
     gaussianQuantile (1 - u) = -gaussianQuantile u := by
@@ -260,20 +240,12 @@ theorem totalVariation_profileInverse
     (hδ0 : 0 < δ) (hδ1 : δ < 1) :
     gaussianProfileInverse totalVariationGenerator r δ =
       -gaussianQuantile δ := by
-  apply (strictAnti_gaussianProfile totalVariationGenerator hr.1 hr.2 (by
-    intro a ha b hb hab
-    rw [totalVariationGenerator_of_mem_unit ⟨ha.1.le, ha.2.le⟩,
-      totalVariationGenerator_of_mem_unit ⟨hb.1.le, hb.2.le⟩]
-    linarith)).injective
-  rw [gaussianProfileInverse_spec totalVariationGenerator hr (by
-      intro a ha b hb hab
-      rw [totalVariationGenerator_of_mem_unit ⟨ha.1.le, ha.2.le⟩,
-        totalVariationGenerator_of_mem_unit ⟨hb.1.le, hb.2.le⟩]
-      linarith) hδ0 (by
-        rw [show totalVariationGenerator 0 = 1 by norm_num [totalVariationGenerator]]
-        exact hδ1),
-    gaussianProfile_totalVariation hr, gaussianCDF_neg,
-    gaussianQuantile_spec hδ0 hδ1]
+  have hδf : δ < totalVariationGenerator 0 := by
+    rw [show totalVariationGenerator 0 = 1 by norm_num [totalVariationGenerator]]
+    exact hδ1
+  apply (exists_unique_gaussianProfile_level _ hr hδ0 hδf).unique
+    (gaussianProfileInverse_spec _ hr hδ0 hδf)
+  rw [gaussianProfile_totalVariation hr, gaussianCDF_neg, gaussianQuantile_spec hδ0 hδ1]
   ring
 
 /-- Native total-variation output lengths (fixed and optimized reference). -/
@@ -314,7 +286,7 @@ theorem optimizedTotalVariationLength_eq_fLength
 /-- **Corollary 4 (total variation).** -/
 theorem paperCorollary4
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (P : FiniteSource X Y)
+    (P : FiniteSource X Y)
     (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L δ : ℝ)
     (hδ0 : 0 < δ) (hδ1 : δ < 1)
@@ -354,16 +326,11 @@ theorem paperCorollary4
         gaussianCDF (L / Real.sqrt (totalVariance P)) - ε ≤
           optimizedTotalVariationLeakage
             (blockSource P n) (H n) (hM n))) := by
-  have hleak := paperCorollary4_leakage hBE P hpY M hM L hV hRate
-  have hstrict : StrictAntiOn totalVariationGenerator (Set.Ioo 0 1) := by
-    intro a ha b hb hab
-    rw [totalVariationGenerator_of_mem_unit ⟨ha.1.le, ha.2.le⟩,
-      totalVariationGenerator_of_mem_unit ⟨hb.1.le, hb.2.le⟩]
-    linarith
-  have hlen := paperCorollary2 hBE totalVariationGenerator hstrict P hpY δ
-    hδ0 (by
-      rw [show totalVariationGenerator 0 = 1 by norm_num [totalVariationGenerator]]
-      exact hδ1) hV
+  have hleak := paperCorollary4_leakage P hpY M hM L hV hRate
+  have hδf : δ < totalVariationGenerator 0 := by
+    rw [show totalVariationGenerator 0 = 1 by norm_num [totalVariationGenerator]]
+    exact hδ1
+  have hlen := paperCorollary2 totalVariationGenerator P hpY δ hδ0 hδf hV
   have hr := varianceRatio_mem_unit P hV
   refine ⟨hleak.1, hleak.2.1, ?_, ?_, hleak.2.2.1, hleak.2.2.2⟩
   · have hfixed := hlen.1
@@ -371,8 +338,9 @@ theorem paperCorollary4
       (r := variance₁ P / totalVariance P) (δ := δ) hr hδ0 hδ1] at hfixed
     convert hfixed using 1 <;> simp [fixedTotalVariationLength_eq_fLength]
   · have hopt := hlen.2
-    rw [totalVariation_profileInverse (r := 0) (δ := δ)
-      (by constructor <;> norm_num) hδ0 hδ1] at hopt
+    rw [← gaussianProfileInverse_zero totalVariationGenerator hδ0 hδf,
+      totalVariation_profileInverse (r := 0) (δ := δ)
+        (by constructor <;> norm_num) hδ0 hδ1] at hopt
     convert hopt using 1 <;> simp [optimizedTotalVariationLength_eq_fLength]
 
 end RandomnessExtraction

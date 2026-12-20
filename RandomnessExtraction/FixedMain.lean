@@ -14,7 +14,7 @@ set_option maxHeartbeats 800000
 two-universal seeded families, together with the operational infimum. -/
 theorem fixedFamilyOperationalLimits
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L : ℝ)
     (N : ℕ → ℕ) (H : ∀ n, SeededHash (Fin n → X) (Fin (N n)) (M n))
@@ -38,7 +38,7 @@ theorem fixedFamilyOperationalLimits
     simpa [err] using extractionError_tendsto_zero f
   have hupper : Tendsto upper atTop (nhds target) := by
     simpa [upper, target] using
-      (shiftedTailAverage_rate_tendsto hBE f P hpY M L hV hRate).add herr
+      (shiftedTailAverage_rate_tendsto f P hpY M L hV hRate).add herr
   have hdirect : ∀ᶠ n in atTop,
       fixedLeakage f (blockSource P n) (H n) ≤ upper n := by
     filter_upwards [eventually_gt_atTop (0 : ℕ),
@@ -60,7 +60,7 @@ theorem fixedFamilyOperationalLimits
         (rateParameter P M n) (canonicalShift n) hcap]
     rw [hid] at h8
     simpa [upper, err, add_assoc] using h8
-  have hgamma := fixedGamma_rate_tendsto hBE f P hpY M hM L hV hRate
+  have hgamma := fixedGamma_rate_tendsto f P hpY M hM L hV hRate
   have hhash : Tendsto (fun n ↦ fixedLeakage f (blockSource P n) (H n))
       atTop (nhds target) := by
     apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hgamma hupper
@@ -83,7 +83,7 @@ theorem fixedFamilyOperationalLimits
 two-universal family. -/
 theorem fixedOperationalLimits
     {X Y : Type} [Fintype X] [Fintype Y]
-    (hBE : paperFact12.{0}) (f : AdmissibleGenerator)
+    (f : AdmissibleGenerator)
     (P : FiniteSource X Y) (hpY : ∀ y, 0 < P.marginal y)
     (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (L : ℝ)
     (hV : 0 < totalVariance P) (hRate : SecondOrderRate P M L) :
@@ -94,7 +94,7 @@ theorem fixedOperationalLimits
     Tendsto (fun n ↦ optimalFixedLeakage f (blockSource P n) (M n)) atTop
       (nhds (gaussianProfile f (variance₁ P / totalVariance P)
         (-L / Real.sqrt (totalVariance P)))) := by
-  exact fixedFamilyOperationalLimits hBE f P hpY M hM L
+  exact fixedFamilyOperationalLimits f P hpY M hM L
     (sourceUniversalSeedCount P M hM)
     (fun n ↦ sourceBlockUniversalHash P M hM n)
     (fun n ↦ sourceBlockUniversalHash_twoUniversal P M hM n) hV hRate
